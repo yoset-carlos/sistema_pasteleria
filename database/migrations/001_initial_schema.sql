@@ -1,0 +1,305 @@
+-- Esquema inicial para la aplicación PHP MVC (MySQL 8+ / MariaDB 10.5+).
+-- Ejecutar una sola vez sobre una base de datos vacía.
+CREATE DATABASE IF NOT EXISTS venami CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE venami;
+
+CREATE TABLE usuarios (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre_completo VARCHAR(150) NOT NULL,
+  usuario VARCHAR(80) NOT NULL UNIQUE,
+  password VARCHAR(255) NOT NULL,
+  rol VARCHAR(40) NOT NULL DEFAULT 'CAJERO',
+  estado TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE categorias (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,
+  tipo_negocio VARCHAR(40) NULL,
+  impresora_destino VARCHAR(80) NULL,
+  estado TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE productos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  categoria_id INT UNSIGNED NOT NULL,
+  codigo VARCHAR(60) NULL,
+  nombre VARCHAR(180) NOT NULL,
+  descripcion TEXT NULL,
+  precio_venta DECIMAL(12,2) NOT NULL DEFAULT 0,
+  imagen VARCHAR(255) NULL,
+  control_stock VARCHAR(20) NOT NULL DEFAULT 'NINGUNO',
+  stock_minimo DECIMAL(12,3) NOT NULL DEFAULT 0,
+  stock_actual DECIMAL(12,3) NOT NULL DEFAULT 0,
+  es_fraccionable TINYINT(1) NOT NULL DEFAULT 0,
+  fracciones_total INT UNSIGNED NOT NULL DEFAULT 1,
+  precio_fraccion DECIMAL(12,2) NOT NULL DEFAULT 0,
+  config_menu VARCHAR(30) NOT NULL DEFAULT 'NINGUNO',
+  estado TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_productos_categoria_estado (categoria_id, estado),
+  CONSTRAINT fk_productos_categoria FOREIGN KEY (categoria_id) REFERENCES categorias(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE mesas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(80) NOT NULL,
+  estado VARCHAR(20) NOT NULL DEFAULT 'LIBRE',
+  activa TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE cajas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,
+  estado TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE caja_sesiones (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  caja_id INT UNSIGNED NOT NULL,
+  usuario_id INT UNSIGNED NOT NULL,
+  fecha_apertura DATETIME NOT NULL,
+  fecha_cierre DATETIME NULL,
+  monto_inicial DECIMAL(12,2) NOT NULL DEFAULT 0,
+  total_ingresos DECIMAL(12,2) NOT NULL DEFAULT 0,
+  total_egresos DECIMAL(12,2) NOT NULL DEFAULT 0,
+  total_ventas DECIMAL(12,2) NOT NULL DEFAULT 0,
+  monto_calculado DECIMAL(12,2) NULL,
+  monto_real DECIMAL(12,2) NULL,
+  diferencia DECIMAL(12,2) NULL,
+  estado VARCHAR(20) NOT NULL DEFAULT 'ABIERTA',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_sesiones_usuario_estado (usuario_id, estado),
+  INDEX idx_sesiones_caja_estado (caja_id, estado),
+  CONSTRAINT fk_sesion_caja FOREIGN KEY (caja_id) REFERENCES cajas(id),
+  CONSTRAINT fk_sesion_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE pedidos_temporales (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  mesa_id INT UNSIGNED NOT NULL,
+  usuario_id INT UNSIGNED NOT NULL,
+  inicio DATETIME NOT NULL,
+  fin DATETIME NULL,
+  estado VARCHAR(20) NOT NULL DEFAULT 'ABIERTO',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_pedidos_mesa_estado (mesa_id, estado),
+  CONSTRAINT fk_pedido_mesa FOREIGN KEY (mesa_id) REFERENCES mesas(id),
+  CONSTRAINT fk_pedido_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE pedido_detalles (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  pedido_id INT UNSIGNED NOT NULL,
+  producto_id INT UNSIGNED NOT NULL,
+  cantidad DECIMAL(12,3) NOT NULL DEFAULT 1,
+  precio_unitario DECIMAL(12,2) NOT NULL DEFAULT 0,
+  comanda_enviada TINYINT(1) NOT NULL DEFAULT 0,
+  pagado TINYINT(1) NOT NULL DEFAULT 0,
+  notas TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_pedido_detalle_pedido FOREIGN KEY (pedido_id) REFERENCES pedidos_temporales(id),
+  CONSTRAINT fk_pedido_detalle_producto FOREIGN KEY (producto_id) REFERENCES productos(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE ventas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  caja_sesion_id INT UNSIGNED NULL,
+  usuario_id INT UNSIGNED NOT NULL,
+  mesa_id INT UNSIGNED NULL,
+  cliente_nombre VARCHAR(180) NULL,
+  cliente_documento VARCHAR(30) NULL,
+  tipo_comprobante VARCHAR(30) NULL,
+  serie VARCHAR(20) NULL,
+  correlativo VARCHAR(30) NULL,
+  subtotal DECIMAL(12,2) NOT NULL DEFAULT 0,
+  igv DECIMAL(12,2) NOT NULL DEFAULT 0,
+  total DECIMAL(12,2) NOT NULL DEFAULT 0,
+  estado VARCHAR(20) NOT NULL DEFAULT 'PAGADA',
+  fecha_emision DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  sunat_external_id VARCHAR(120) NULL,
+  sunat_estado VARCHAR(40) NULL,
+  sunat_mensaje TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_ventas_fecha_estado (fecha_emision, estado),
+  INDEX idx_ventas_serie_correlativo (serie, correlativo),
+  CONSTRAINT fk_venta_sesion FOREIGN KEY (caja_sesion_id) REFERENCES caja_sesiones(id),
+  CONSTRAINT fk_venta_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+  CONSTRAINT fk_venta_mesa FOREIGN KEY (mesa_id) REFERENCES mesas(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE venta_detalles (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  venta_id INT UNSIGNED NOT NULL,
+  producto_id INT UNSIGNED NULL,
+  cantidad DECIMAL(12,3) NOT NULL DEFAULT 1,
+  precio_unitario DECIMAL(12,2) NOT NULL DEFAULT 0,
+  subtotal DECIMAL(12,2) NOT NULL DEFAULT 0,
+  notas TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_venta_detalle_venta FOREIGN KEY (venta_id) REFERENCES ventas(id),
+  CONSTRAINT fk_venta_detalle_producto FOREIGN KEY (producto_id) REFERENCES productos(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE venta_pagos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  venta_id INT UNSIGNED NOT NULL,
+  metodo_pago VARCHAR(40) NOT NULL,
+  monto DECIMAL(12,2) NOT NULL DEFAULT 0,
+  referencia VARCHAR(180) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_pago_venta FOREIGN KEY (venta_id) REFERENCES ventas(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE caja_movimientos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  caja_sesion_id INT UNSIGNED NOT NULL,
+  tipo VARCHAR(20) NOT NULL,
+  monto DECIMAL(12,2) NOT NULL DEFAULT 0,
+  descripcion VARCHAR(255) NULL,
+  usuario_id INT UNSIGNED NOT NULL,
+  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_movimiento_sesion FOREIGN KEY (caja_sesion_id) REFERENCES caja_sesiones(id),
+  CONSTRAINT fk_movimiento_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE insumos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(180) NOT NULL,
+  unidad_medida VARCHAR(40) NOT NULL DEFAULT 'unidad',
+  stock_actual DECIMAL(12,3) NOT NULL DEFAULT 0,
+  stock_minimo DECIMAL(12,3) NOT NULL DEFAULT 0,
+  estado TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE recetas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  producto_id INT UNSIGNED NOT NULL,
+  insumo_id INT UNSIGNED NOT NULL,
+  cantidad DECIMAL(12,3) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_receta_producto_insumo (producto_id, insumo_id),
+  CONSTRAINT fk_receta_producto FOREIGN KEY (producto_id) REFERENCES productos(id),
+  CONSTRAINT fk_receta_insumo FOREIGN KEY (insumo_id) REFERENCES insumos(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE kardex_productos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  producto_id INT UNSIGNED NOT NULL,
+  tipo_movimiento VARCHAR(30) NOT NULL,
+  concepto VARCHAR(40) NOT NULL,
+  cantidad DECIMAL(12,3) NOT NULL,
+  stock_anterior DECIMAL(12,3) NOT NULL,
+  stock_nuevo DECIMAL(12,3) NOT NULL,
+  referencia_id INT UNSIGNED NULL,
+  motivo TEXT NULL,
+  usuario_id INT UNSIGNED NOT NULL,
+  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_kardex_producto_fecha (producto_id, fecha),
+  CONSTRAINT fk_kardex_producto FOREIGN KEY (producto_id) REFERENCES productos(id),
+  CONSTRAINT fk_kardex_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE kardex_insumos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  insumo_id INT UNSIGNED NOT NULL,
+  tipo_movimiento VARCHAR(30) NOT NULL,
+  concepto VARCHAR(40) NOT NULL,
+  cantidad DECIMAL(12,3) NOT NULL,
+  stock_anterior DECIMAL(12,3) NOT NULL,
+  stock_nuevo DECIMAL(12,3) NOT NULL,
+  costo_unitario DECIMAL(12,2) NULL,
+  referencia_id INT UNSIGNED NULL,
+  usuario_id INT UNSIGNED NOT NULL,
+  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_kardex_insumo FOREIGN KEY (insumo_id) REFERENCES insumos(id),
+  CONSTRAINT fk_kardex_insumo_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE papelera_comandas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  producto VARCHAR(180) NOT NULL,
+  cantidad DECIMAL(12,3) NOT NULL DEFAULT 0,
+  precio DECIMAL(12,2) NOT NULL DEFAULT 0,
+  mesa VARCHAR(80) NULL,
+  usuario VARCHAR(80) NULL,
+  motivo VARCHAR(255) NULL,
+  fecha_eliminacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE auditoria (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NULL,
+  accion VARCHAR(100) NOT NULL,
+  tabla_afectada VARCHAR(100) NULL,
+  registro_id INT UNSIGNED NULL,
+  detalle TEXT NULL,
+  ip_origen VARCHAR(45) NULL,
+  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_auditoria_fecha (fecha),
+  CONSTRAINT fk_auditoria_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE platos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(180) NOT NULL,
+  tipo VARCHAR(40) NOT NULL,
+  estado TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_platos_nombre_tipo (nombre, tipo)
+) ENGINE=InnoDB;
+
+CREATE TABLE menu_diario (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  fecha DATE NOT NULL,
+  tipo VARCHAR(40) NOT NULL,
+  nombre VARCHAR(180) NOT NULL,
+  estado TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_menu_fecha_estado (fecha, estado)
+) ENGINE=InnoDB;
+
+CREATE TABLE configuracion (
+  id INT UNSIGNED PRIMARY KEY,
+  empresa_nombre VARCHAR(180) NULL,
+  ruc VARCHAR(20) NULL,
+  direccion VARCHAR(255) NULL,
+  telefono VARCHAR(40) NULL,
+  email VARCHAR(150) NULL,
+  igv_porcentaje DECIMAL(5,2) NOT NULL DEFAULT 18.00,
+  impuesto_incluido TINYINT(1) NOT NULL DEFAULT 1,
+  logo_path VARCHAR(255) NULL,
+  sunat_api_url VARCHAR(255) NULL,
+  sunat_api_key TEXT NULL,
+  sunat_api_secret TEXT NULL,
+  factiliza_api_token TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT INTO configuracion (id, empresa_nombre) VALUES (1, 'Mi negocio');
+INSERT INTO cajas (nombre, estado) VALUES ('Caja principal', 1);

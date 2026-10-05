@@ -1,0 +1,39 @@
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# IDEs and Editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# PHP / Composer
+vendor/
+composer.lock
+.phpunit.result.cache
+
+# Application files / Uploads
+public/storage/*
+!public/storage/.gitkeep
+
+# Local database / Sqlite (just in case)
+*.db
+*.sqlite
+
+# Local configuration and captured debug data
+.env
+.env.*
+!.env.example
+debug_actualizar.txt
+pasos a relizar.txt
+.git.zip
+
+# Logs
+*.log
+/public/error_log
