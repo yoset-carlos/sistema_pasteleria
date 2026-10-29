@@ -378,9 +378,13 @@ class ReportesController extends Controller {
         if (isset($documento['datos']) && is_array($documento['datos'])) {
             $documento = $documento['datos'];
         }
-        if (!is_array($documento) || $this->estadoSunatDocumento($documento) !== 'rechazado') {
+        $estadoActual = is_array($documento) ? $this->estadoSunatDocumento($documento) : '';
+        $codigoActual = is_array($documento) ? strtoupper(trim((string)($documento['sunat']['codigo']
+            ?? $documento['sunat_code'] ?? ''))) : '';
+        $esTimeout = $estadoActual === 'pendiente' && $codigoActual === 'SUNAT_TIMEOUT';
+        if ($estadoActual !== 'rechazado' && !$esTimeout) {
             http_response_code(422);
-            $this->json(['success' => false, 'message' => 'Solo se pueden reenviar comprobantes que continúan rechazados por SUNAT.']);
+            $this->json(['success' => false, 'message' => 'Solo se pueden reenviar comprobantes rechazados o pendientes con código SUNAT_TIMEOUT.']);
         }
 
         $respuesta = $sunat->reenviarDocumento($tipo, (int)$id);
@@ -390,12 +394,22 @@ class ReportesController extends Controller {
             $this->json(['success' => false, 'message' => $respuesta['message'] ?? 'SUNAT no pudo recibir el reenvío.']);
         }
 
+        $externalId = ($tipo === 'facturas' ? '01_' : '03_') . (int)$id;
+        $db = Database::getInstance();
+        $count = $db->prepare('SELECT COUNT(*) FROM ventas WHERE sunat_external_id = ?');
+        $count->execute([$externalId]);
+        if ((int)$count->fetchColumn() === 1) {
+            $update = $db->prepare("UPDATE ventas SET sunat_estado = 'ENVIADO', sunat_mensaje = 'Reenvío solicitado; pendiente de respuesta de SUNAT.' WHERE sunat_external_id = ? AND sunat_estado IN ('RECHAZADO', 'PENDIENTE')");
+            $update->execute([$externalId]);
+        }
+
         $nuevoEstado = $this->estadoSunatDocumento(is_array($respuesta['data'] ?? null) ? $respuesta['data'] : []);
         error_log(sprintf(
-            'SUNAT reenviar: usuario=%s tipo=%s documento=%d estado_previo=rechazado estado_nuevo=%s',
+            'SUNAT reenviar: usuario=%s tipo=%s documento=%d estado_previo=%s estado_nuevo=%s',
             (string)Session::get('user_id'),
             $tipo,
             (int)$id,
+            $esTimeout ? 'SUNAT_TIMEOUT' : 'rechazado',
             $nuevoEstado ?: 'pendiente'
         ));
 

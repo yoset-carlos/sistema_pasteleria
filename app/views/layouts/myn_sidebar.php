@@ -32,6 +32,7 @@ $isActive = $isActive ?? static fn(string $name, ?string $sub = null): string =>
             <a class="myn-nav-link<?= $isActive('productos') ?>" href="<?= BASE_URL ?>/productos" aria-label="Productos y stock"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Productos y stock</span></a>
             <?php if (Auth::hasModuleAccess('reportes.acceso')): ?><a class="myn-nav-link<?= $isActive('reportes', '') ?>" href="<?= BASE_URL ?>/reportes" aria-label="Reportes"><i class="bi bi-bar-chart" aria-hidden="true"></i><span>Reportes</span></a><?php endif; ?>
             <?php if (Auth::hasPermission('facturacion.emitir_externa') || Auth::hasPermission('facturacion.anular')): ?><a class="myn-nav-link<?= $module === 'facturacion' && $submodule !== 'emitir' ? ' is-active' : '' ?>" href="<?= BASE_URL ?>/facturacion" aria-label="Facturación"><i class="bi bi-cloud-check" aria-hidden="true"></i><span>Facturación</span></a><?php endif; ?>
+            <?php if ($role === 'ADMIN'): ?><a class="myn-nav-link<?= $isActive('notificaciones') ?>" href="<?= BASE_URL ?>/notificaciones" aria-label="Notificaciones SUNAT"><i class="bi bi-bell" aria-hidden="true"></i><span>Notificaciones</span><?php if (($notificacionesPendientes ?? 0) > 0): ?><small class="myn-nav-count" aria-label="<?= (int)$notificacionesPendientes ?> sin leer"><?= (int)$notificacionesPendientes ?></small><?php endif; ?></a><?php endif; ?>
         </div>
         <div class="myn-nav-group">
             <span class="myn-nav-label">Administración</span>

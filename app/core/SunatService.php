@@ -45,6 +45,18 @@ class SunatService {
         ];
     }
 
+    /**
+     * Comprueba la firma del webhook entrante sin exponer el secreto al
+     * controlador. La firma siempre cubre el cuerpo crudo recibido.
+     */
+    public function verificarFirmaWebhook(string $cuerpoCrudo, string $firma): bool {
+        if ($cuerpoCrudo === '' || $firma === '' || $this->apiSecret === '') {
+            return false;
+        }
+        $esperada = 'sha256=' . hash_hmac('sha256', $cuerpoCrudo, $this->apiSecret);
+        return hash_equals($esperada, $firma);
+    }
+
     // ─── Emitir comprobante (Factura o Boleta) ───────────────────────────────
     /**
      * @param array  $ventaData  Datos formateados para la API

@@ -10,6 +10,14 @@ $submodule = $segments[1] ?? '';
 $role = (string)Session::get('user_role');
 $userName = (string)Session::get('user_name');
 $initials = strtoupper(substr($userName !== '' ? $userName : 'MYN', 0, 2));
+$notificacionesPendientes = 0;
+$notificacionesUltimoId = 0;
+if ($role === 'ADMIN') {
+    require_once APP_PATH . '/models/NotificacionFacturacion.php';
+    $modeloNotificaciones = new NotificacionFacturacion();
+    $notificacionesPendientes = $modeloNotificaciones->contarPendientes();
+    $notificacionesUltimoId = $modeloNotificaciones->ultimoId();
+}
 $pageNames = [
     'dashboard' => 'Inicio', 'pos' => 'Punto de venta', 'mesas' => 'Salón y mesas',
     'caja' => 'Caja y turnos', 'productos' => 'Productos', 'categorias' => 'Categorías',
@@ -17,7 +25,8 @@ $pageNames = [
     'menu_diario' => 'Menú diario', 'reportes' => $submodule === 'sunat' ? 'Facturación electrónica' : 'Reportes',
     'facturacion' => 'Facturación',
     'perfil' => 'Seguridad de mi cuenta',
-    'usuarios' => 'Usuarios', 'papelera' => 'Papelera', 'configuracion' => 'Configuración'
+    'usuarios' => 'Usuarios', 'papelera' => 'Papelera', 'configuracion' => 'Configuración',
+    'notificaciones' => 'Notificaciones SUNAT'
 ];
 $pageTitle = $pageNames[$module] ?? 'MYN SYSTEMS';
 $isActive = static fn(string $name, ?string $sub = null): string =>
@@ -39,6 +48,7 @@ $isActive = static fn(string $name, ?string $sub = null): string =>
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/myn.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/myn.css') ?>">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/theme.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/theme.css') ?>">
+    <?php if ($role === 'ADMIN'): ?><link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/fiscal-toasts.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/fiscal-toasts.css') ?>"><?php endif; ?>
 </head>
 <body>
 <div class="myn-app" id="mynApp">

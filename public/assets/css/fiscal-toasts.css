@@ -1,0 +1,13 @@
+.fiscal-toast-region{position:fixed;top:68px;right:16px;z-index:1100;display:grid;gap:10px;width:min(380px,calc(100vw - 32px));pointer-events:none}
+.fiscal-toast{display:flex;align-items:flex-start;border:1px solid var(--myn-border);border-left:4px solid var(--myn-primary);border-radius:var(--myn-radius);background:var(--myn-surface);box-shadow:0 12px 32px rgba(16,42,50,.18);pointer-events:auto}
+.fiscal-toast--success{border-left-color:var(--myn-success)}
+.fiscal-toast--danger{border-left-color:var(--myn-danger)}
+.fiscal-toast--warning{border-left-color:var(--myn-warning)}
+.fiscal-toast-link{display:grid;gap:4px;min-width:0;flex:1;padding:14px 10px 14px 16px;color:var(--myn-ink);text-decoration:none;overflow-wrap:anywhere}
+.fiscal-toast-link:hover{color:var(--myn-ink);text-decoration:underline}
+.fiscal-toast-link strong{font-size:.9rem;line-height:1.35}
+.fiscal-toast-link span{color:var(--myn-muted);font-size:.8rem}
+.fiscal-toast-close{width:36px;height:36px;margin:4px;border:0;border-radius:6px;background:transparent;color:var(--myn-muted);font-size:1.5rem;line-height:1}
+.fiscal-toast-close:hover{background:var(--myn-field);color:var(--myn-ink)}
+.fiscal-toast :focus-visible{outline:3px solid var(--myn-primary);outline-offset:2px}
+@media(max-width:700px){.fiscal-toast-region{top:64px;right:12px;width:calc(100vw - 24px)}}

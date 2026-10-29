@@ -10,9 +10,14 @@ define('BASE_URL', $protocol . '://' . $host . $basePath);
 // Base de datos
 $localSecrets = is_file(__DIR__ . '/secrets.local.php')
     ? require __DIR__ . '/secrets.local.php' : [];
+$envPath = dirname(__DIR__, 2) . '/.env';
+$envFile = is_file($envPath) ? @parse_ini_file($envPath, false, INI_SCANNER_RAW) : [];
+if ($envFile === false) {
+    throw new RuntimeException('No se pudo leer la configuración privada del entorno.');
+}
 foreach (['DB_HOST', 'DB_USER', 'DB_PASS', 'DB_NAME', 'SUNAT_API_URL', 'SUNAT_API_KEY', 'SUNAT_API_SECRET', 'SUNAT_API_TOKEN', 'FACTILIZA_API_URL', 'FACTILIZA_API_TOKEN'] as $name) {
     $fromEnvironment = getenv($name);
-    define($name, $fromEnvironment !== false ? $fromEnvironment : ($localSecrets[$name] ?? ''));
+    define($name, $fromEnvironment !== false ? $fromEnvironment : ($envFile[$name] ?? $localSecrets[$name] ?? ''));
 }
 define('DB_CHARSET', 'utf8mb4');
 

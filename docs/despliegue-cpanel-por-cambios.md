@@ -38,6 +38,37 @@ En producción, los secretos deben existir como variables de entorno o como
 `app/config/secrets.local.php`, creado directamente en el servidor y con
 permisos de lectura solo para PHP y administradores.
 
+También se admite `/home/USUARIO/sistemap/.env`, fuera de `public/`. Crear ese
+archivo directamente en cPanel usando `.env.example` como plantilla; no subirlo
+al repositorio ni dentro del ZIP. Usar valores entre comillas dobles y escapar
+comillas y barras invertidas según la sintaxis INI de PHP. La prioridad es:
+variables del proceso PHP, luego `.env`, luego `app/config/secrets.local.php`.
+La configuración fiscal guardada en la tabla `configuracion` tiene prioridad
+para `SunatService`; comprobar allí qué credenciales usa el sistema sin mostrarlas.
+
+Para esta entrega, crear `.env` en la carpeta del proyecto, al mismo nivel que
+`app/` y `public/`, con las claves de `.env.example`: `DB_HOST`, `DB_USER`,
+`DB_PASS`, `DB_NAME`, `SUNAT_API_URL`, `SUNAT_API_KEY`, `SUNAT_API_SECRET`,
+`SUNAT_API_TOKEN`, `FACTILIZA_API_URL` y `FACTILIZA_API_TOKEN`. Completar solo
+las que correspondan al entorno; conservar los valores existentes de producción.
+Probar el acceso de lectura para el usuario PHP y restringir el archivo a `0640`
+o menos. El DocumentRoot debe apuntar a `public/` para impedir la descarga del
+archivo. No crear `.env` dentro de `public/`.
+
+Para habilitar el webhook, con respaldo previo, verificar en phpMyAdmin si ya
+existe `notificaciones_facturacion`. Si no existe, ejecutar una sola vez
+`docs/migrations/2026-10-29-webhooks-facturacion.sql` sobre la base correcta.
+La migración no está dentro del ZIP. Si la tabla existe, comprobar su estructura
+antes de continuar; no ejecutar de nuevo el `CREATE TABLE`. Tras publicar y
+verificar el sistema, registrar `https://adminvenami.com/webhooks/facturacion`
+en `url_webhook` de la empresa en la API y comprobar que procesa la cola de
+webhooks. La URL depende de que el dominio apunte a `public/` en la raíz.
+
+Al usar una carpeta de release nueva, conservar la clave `.totp.key`, las
+imágenes y otros archivos subidos por los usuarios de la versión activa: no
+deben sustituirse por copias de desarrollo. Mantener el directorio de cargas
+persistente y verificar sus permisos antes de cambiar el DocumentRoot.
+
 ## Método de subida recomendado
 
 1. En el Administrador de archivos, crea una carpeta nueva, por ejemplo
@@ -143,6 +174,8 @@ Cada cambio debe añadir una fila antes de publicarse:
 | Fecha | Cambio | Archivos | SQL requerido | Verificación | Responsable |
 | --- | --- | --- | --- | --- | --- |
 | 2026-10-28 | Refuerzo de seguridad inicial | Ver tabla anterior | `2026-10-28-ventas-correlativo-atomico.sql` | Lista posterior al despliegue | Pendiente |
+| 2026-10-29 | Notificaciones de facturación, Toast y reenvío manual | `app/controllers/NotificacionesController.php`, `app/controllers/WebhooksController.php`, `app/core/WebhookFacturacion.php`, `app/core/SunatService.php`, `app/controllers/ReportesController.php`, `app/models/NotificacionFacturacion.php`, `app/views/notificaciones/`, `app/views/layouts/myn_header.php`, `app/views/layouts/myn_footer.php`, `app/views/layouts/myn_sidebar.php`, `public/assets/css/notificaciones.css`, `public/assets/css/fiscal-toasts.css`, `public/assets/css/myn.css`, `public/assets/js/fiscal-toasts.js` | `2026-10-29-webhooks-facturacion.sql` | Revisar la interfaz y el Toast de aceptación, rechazo y timeout con datos ficticios; probar firma, duplicados y permisos en entorno aislado antes de configurar el webhook público. Consultar `docs/webhooks-facturacion.md`. | Pendiente |
+| 2026-10-29 | Avisos en tiempo real | `app/controllers/NotificacionesController.php`, `public/assets/js/fiscal-toasts.js` | Ninguno adicional | Verificar que cPanel transmite `text/event-stream` sin buffering y que la alternativa de dos segundos funciona; revisar límites de procesos PHP. | Pendiente |
 
 No realices `git push`, cambios de DNS ni emisiones fiscales como parte de la
 subida de archivos. Esas operaciones requieren una autorización y verificación
