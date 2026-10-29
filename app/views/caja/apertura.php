@@ -5,7 +5,7 @@
         <div class="col-md-5">
             <div class="card shadow">
                 <div class="card-header bg-dark text-white text-center">
-                    <h4><i class="bi bi-wallet2"></i> Apertura: <?= $caja->nombre ?></h4>
+                    <h4><i class="bi bi-wallet2"></i> Apertura: <?= htmlspecialchars((string)$caja->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h4>
                 </div>
                 <div class="card-body p-4">
                     <p class="text-center text-muted">Inicie su turno ingresando el dinero base en caja.</p>

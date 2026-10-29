@@ -1,290 +1,230 @@
-<?php require_once APP_PATH . '/views/layouts/header.php'; ?>
-
-<!-- Fondo Suave -->
-<div class="position-fixed top-0 start-0 w-100 h-100" style="background: linear-gradient(135deg, #FFF8E7 0%, #FFB6C122 100%); z-index: -1;"></div>
+﻿<?php require_once APP_PATH . '/views/layouts/header.php'; ?>
 
 <div class="container mt-4 mb-5">
-    <div class="row justify-content-center">
-        <div class="col-md-9">
-            <div class="card glass-card border-0 shadow-lg" style="border-radius: 30px; overflow: hidden;">
-                <!-- Header con Gradiente Bakery (Naranja/Amarillo para Editar) -->
-                <div class="card-header border-0 p-4" style="background: linear-gradient(to right, #ff9a9e, #fecfef);">
-                    <div class="d-flex align-items-center">
-                        <div class="bg-white rounded-circle d-flex align-items-center justify-content-center shadow-sm me-3" style="width: 50px; height: 50px;">
-                            <i class="bi bi-pencil-square text-warning fs-3"></i>
-                        </div>
-                        <div>
-                            <h4 class="mb-0 fw-bold text-white">Editar Producto</h4>
-                            <small class="text-white-50">Modifica los detalles de esta delicia</small>
-                        </div>
-                    </div>
-                </div>
 
-                <div class="card-body p-4 p-md-5">
-                    <form id="formActualizar" action="<?= BASE_URL ?>/productos/actualizar" method="POST" enctype="multipart/form-data">
-                        <?= Csrf::input() ?>
-                        <input type="hidden" name="id" value="<?= $producto->id ?>">
-                        
-                        <div class="section-title mb-3">
-                            <span class="badge bg-pink-light text-pink rounded-pill px-3 py-2">1. Información Básica</span>
-                        </div>
+    <!-- Cabecera -->
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="<?= BASE_URL ?>/productos" class="carta-back-btn">
+            <i class="bi bi-arrow-left"></i>
+        </a>
+        <div>
+            <h2 class="fw-bold mb-0" style="font-size:1.5rem; letter-spacing:-.03em;">Editar producto</h2>
+            <small class="text-muted"><?= htmlspecialchars($producto->nombre) ?></small>
+        </div>
+    </div>
 
-                        <div class="row g-4 mb-4">
+    <form id="formActualizar" action="<?= BASE_URL ?>/productos/actualizar" method="POST" enctype="multipart/form-data">
+        <?= Csrf::input() ?>
+        <input type="hidden" name="id" value="<?= $producto->id ?>">
+
+        <div class="row g-4">
+            <!-- Columna principal -->
+            <div class="col-lg-8">
+
+                <!-- Informacion basica -->
+                <div class="myn-form-panel mb-4">
+                    <div class="myn-form-panel-title"><i class="bi bi-tag"></i> Informacion basica</div>
+                    <div class="myn-form-panel-body">
+                        <div class="row g-3">
                             <div class="col-md-7">
-                                <label class="form-label fw-bold">Nombre del Producto <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border-0"><i class="bi bi-pencil-square text-pink"></i></span>
-                                    <input type="text" name="nombre" class="form-control" value="<?= htmlspecialchars($producto->nombre) ?>" required>
-                                </div>
+                                <label class="myn-label">Nombre del producto <span class="text-danger">*</span></label>
+                                <input type="text" name="nombre" class="myn-input" value="<?= htmlspecialchars($producto->nombre) ?>" required>
                             </div>
                             <div class="col-md-5">
-                                <label class="form-label fw-bold">Código / SKU</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border-0"><i class="bi bi-upc-scan text-pink"></i></span>
-                                    <input type="text" name="codigo" class="form-control" value="<?= htmlspecialchars($producto->codigo ?? '') ?>">
-                                </div>
+                                <label class="myn-label">Codigo / SKU</label>
+                                <input type="text" name="codigo" class="myn-input" value="<?= htmlspecialchars($producto->codigo ?? '') ?>">
                             </div>
-                        </div>
-
-                        <div class="row g-4 mb-4">
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Categoría <span class="text-danger">*</span></label>
-                                <select name="categoria_id" class="form-select" required>
-                                    <?php foreach($categorias as $cat): ?>
+                                <label class="myn-label">Categoria <span class="text-danger">*</span></label>
+                                <select name="categoria_id" class="myn-input" required>
+                                    <?php foreach ($categorias as $cat): ?>
                                         <option value="<?= $cat->id ?>" <?= ($producto->categoria_id == $cat->id) ? 'selected' : '' ?>>
-                                            <?= $cat->nombre ?>
+                                            <?= htmlspecialchars($cat->nombre) ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-bold">Precio de Venta (S/) <span class="text-danger">*</span></label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border-0 fw-bold">S/</span>
-                                    <input type="number" name="precio_venta" class="form-control fw-bold" step="any" value="<?= $producto->precio_venta ?>" required>
+                                <label class="myn-label">Precio de venta (S/) <span class="text-danger">*</span></label>
+                                <div class="myn-input-group">
+                                    <span class="myn-input-prefix fw-bold">S/</span>
+                                    <input type="number" name="precio_venta" class="myn-input myn-input--prefixed fw-bold" step="any" value="<?= $producto->precio_venta ?>" required>
                                 </div>
                             </div>
+                            <div class="col-12">
+                                <label class="myn-label">Descripcion</label>
+                                <textarea name="descripcion" class="myn-input" rows="2"><?= htmlspecialchars($producto->descripcion ?? '') ?></textarea>
+                            </div>
                         </div>
+                    </div>
+                </div>
 
-                        <div class="mb-4">
-                            <label class="form-label fw-bold">Descripción</label>
-                            <textarea name="descripcion" class="form-control" rows="2"><?= htmlspecialchars($producto->descripcion ?? '') ?></textarea>
-                        </div>
-
-                        <div class="section-title mb-3 mt-5">
-                            <span class="badge bg-mint-light text-success rounded-pill px-3 py-2">2. Inventario y Control</span>
-                        </div>
-
-                        <div class="row g-4 mb-4">
+                <!-- Inventario -->
+                <div class="myn-form-panel mb-4">
+                    <div class="myn-form-panel-title"><i class="bi bi-boxes"></i> Inventario y control</div>
+                    <div class="myn-form-panel-body">
+                        <div class="row g-3">
                             <div class="col-md-4">
-                                <label class="form-label fw-bold">Método de Inventario</label>
-                                <select name="control_stock" class="form-select" id="cboControlStock">
-                                    <option value="NINGUNO" <?= ($producto->control_stock == 'NINGUNO') ? 'selected' : '' ?>>Ninguno</option>
-                                    <option value="MANUAL" <?= ($producto->control_stock == 'MANUAL') ? 'selected' : '' ?>>Manual</option>
-                                    <option value="RECETA" <?= ($producto->control_stock == 'RECETA') ? 'selected' : '' ?>>Receta</option>
+                                <label class="myn-label">Metodo de control</label>
+                                <select name="control_stock" class="myn-input" id="cboControlStock">
+                                    <option value="NINGUNO" <?= ($producto->control_stock=='NINGUNO')?'selected':'' ?>>Ninguno</option>
+                                    <option value="MANUAL"  <?= ($producto->control_stock=='MANUAL') ?'selected':'' ?>>Manual</option>
+                                    <?php if ($producto->control_stock === 'RECETA'): ?><option value="RECETA" selected>Control anterior por receta</option><?php endif; ?>
                                 </select>
                             </div>
-                            <div class="col-md-4 div-stock-manual" style="display:<?= ($producto->control_stock == 'MANUAL') ? 'block' : 'none' ?>;">
-                                <label class="form-label fw-bold">Stock Mínimo</label>
-                                <input type="number" name="stock_minimo" class="form-control" value="<?= $producto->stock_minimo ?>" step="any">
+                            <div class="col-md-4 div-stock-manual" style="display:<?= ($producto->control_stock=='MANUAL')?'block':'none' ?>;">
+                                <label class="myn-label">Stock minimo</label>
+                                <input type="number" name="stock_minimo" class="myn-input" value="<?= $producto->stock_minimo ?>" step="any">
                             </div>
-                            <div class="col-md-4 div-stock-manual" style="display:<?= ($producto->control_stock == 'MANUAL') ? 'block' : 'none' ?>;">
-                                <label class="form-label fw-bold">Stock Actual</label>
-                                <input type="number" name="stock_actual" class="form-control" value="<?= $producto->stock_actual ?>" step="any">
+                            <div class="col-md-4 div-stock-manual" style="display:<?= ($producto->control_stock=='MANUAL')?'block':'none' ?>;">
+                                <label class="myn-label">Stock actual</label>
+                                <input type="number" name="stock_actual" class="myn-input" value="<?= $producto->stock_actual ?>" step="any">
                             </div>
-                        </div>
+                            <div class="col-12 div-stock-manual" style="display:<?= ($producto->control_stock=='MANUAL')?'block':'none' ?>;">
+                                <label class="myn-label">Motivo del cambio de stock <span class="text-muted fw-normal">(opcional)</span></label>
+                                <textarea name="motivo_ajuste" class="myn-input" rows="1" placeholder="Ej: Correccion de inventario, merma detectada..."></textarea>
+                            </div>
+                        </div>                    </div>
+                </div>
 
-                        <!-- Nuevo Campo: Motivo del Ajuste (Solo si cambia el stock) -->
-                        <div class="row g-4 mb-4 div-stock-manual" style="display:<?= ($producto->control_stock == 'MANUAL') ? 'block' : 'none' ?>;">
-                            <div class="col-md-12">
-                                <label class="form-label fw-bold text-pink"><i class="bi bi-info-circle me-1"></i> Motivo del cambio de stock (Opcional)</label>
-                                <textarea name="motivo_ajuste" class="form-control border-pink-light" rows="1" placeholder="Ej: Corrección de inventario, merma detectada..."></textarea>
-                                <small class="text-muted">Si cambias el stock manual, escribe aquí el porqué para el reporte.</small>
-                            </div>
-                        </div>
+                <!-- Asistente de venta -->
+                <div class="myn-form-panel mb-4">
+                    <div class="myn-form-panel-title">
+                        <i class="bi bi-ui-radios-grid"></i> Asistente de venta
+                        <small class="myn-form-panel-hint">Opcional</small>
+                    </div>
+                    <div class="myn-form-panel-body">
+                        <label class="myn-label">Configuracion de menu en POS</label>
+                        <select name="config_menu" class="myn-input">
+                            <option value="NINGUNO"      <?= ($producto->config_menu=='NINGUNO')      ?'selected':'' ?>>Producto individual</option>
+                            <option value="MENU_COMPLETO" <?= ($producto->config_menu=='MENU_COMPLETO')?'selected':'' ?>>Menu completo</option>
+                            <option value="SOLO_SOPA"    <?= ($producto->config_menu=='SOLO_SOPA')    ?'selected':'' ?>>Seleccion primer plato</option>
+                            <option value="SOLO_SEGUNDO" <?= ($producto->config_menu=='SOLO_SEGUNDO') ?'selected':'' ?>>Seleccion segundo plato</option>
+                            <option value="SOLO_DESAYUNO"<?= ($producto->config_menu=='SOLO_DESAYUNO')?'selected':'' ?>>Pack desayuno</option>
+                        </select>
+                        <small class="text-muted mt-1 d-block"><i class="bi bi-info-circle me-1"></i>Activa un modal de seleccion en el POS al vender este producto.</small>
+                    </div>
+                </div>
 
-                        <div class="row g-4 mb-4">
-                            <div class="col-md-8">
-                                <label class="form-label fw-bold">Asistente de Venta</label>
-                                <select name="config_menu" class="form-select border-info p-3 rounded-4 shadow-sm">
-                                    <option value="NINGUNO" <?= ($producto->config_menu == 'NINGUNO') ? 'selected' : '' ?>>Producto Individual</option>
-                                    <option value="MENU_COMPLETO" <?= ($producto->config_menu == 'MENU_COMPLETO') ? 'selected' : '' ?>>Menú Completo</option>
-                                    <option value="SOLO_SOPA" <?= ($producto->config_menu == 'SOLO_SOPA') ? 'selected' : '' ?>>Selección de Primer Plato</option>
-                                    <option value="SOLO_SEGUNDO" <?= ($producto->config_menu == 'SOLO_SEGUNDO') ? 'selected' : '' ?>>Selección de Segundo Plato</option>
-                                    <option value="SOLO_DESAYUNO" <?= ($producto->config_menu == 'SOLO_DESAYUNO') ? 'selected' : '' ?>>Pack Desayuno</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label fw-bold">Imagen del Producto</label>
-                                <div class="card bg-light border-0 p-3 rounded-4 shadow-sm text-center">
-                                    <input type="file" name="imagen" id="imgInp" class="form-control d-none" accept="image/*">
-                                    <label for="imgInp" class="cursor-pointer mb-0">
-                                        <?php if($producto->imagen): ?>
-                                            <img src="<?= BASE_URL ?>/<?= $producto->imagen ?>" id="previewImg" class="rounded-circle shadow-sm object-fit-cover" style="width: 60px; height: 60px;">
-                                            <div class="small text-pink mt-1">Cambiar Foto</div>
-                                        <?php else: ?>
-                                            <i class="bi bi-image fs-1 text-pink-light"></i>
-                                            <div class="small text-muted mt-1">Subir Foto</div>
-                                        <?php endif; ?>
-                                    </label>
-                                    <div id="newPreview" class="mt-2 d-none">
-                                        <span class="badge bg-success rounded-pill mb-1">Nueva</span>
-                                        <img src="" class="rounded-circle shadow-sm object-fit-cover d-block mx-auto" style="width: 60px; height: 60px;">
-                                    </div>
+            </div>
+
+            <!-- Lateral -->
+            <div class="col-lg-4">
+                <div class="myn-form-panel mb-4">
+                    <div class="myn-form-panel-title"><i class="bi bi-image"></i> Imagen</div>
+                    <div class="myn-form-panel-body text-center">
+                        <input type="file" name="imagen" id="imgInp" class="d-none" accept="image/*">
+                        <label for="imgInp" class="myn-img-uploader" id="imgLabel">
+                            <?php if ($producto->imagen): ?>
+                                <img id="imgPreviewImg" src="<?= BASE_URL ?>/<?= $producto->imagen ?>" class="myn-img-preview">
+                                <div class="mt-2" style="font-size:.8rem; color:var(--myn-muted);">Clic para cambiar</div>
+                            <?php else: ?>
+                                <div id="imgPlaceholder">
+                                    <i class="bi bi-cloud-arrow-up fs-2"></i>
+                                    <div class="small mt-1">Subir imagen</div>
+                                    <div class="text-muted" style="font-size:.75rem;">JPG, PNG, WEBP</div>
                                 </div>
-                            </div>
-                        </div>
+                                <img id="imgPreviewImg" src="" class="myn-img-preview d-none">
+                            <?php endif; ?>
+                        </label>
+                    </div>
+                </div>
 
-                        <div class="card border-warning bg-warning bg-opacity-10 mb-4 p-3 rounded-4" id="cardFraccionamiento" style="display:<?= ($producto->control_stock == 'MANUAL') ? 'block' : 'none' ?>; border-style: dashed !important;">
-                            <div class="form-check form-switch mb-2">
-                                <input class="form-check-input" type="checkbox" id="chkFraccionable" name="es_fraccionable" value="1" <?= ($producto->es_fraccionable) ? 'checked' : '' ?>>
-                                <label class="form-check-label fw-bold" for="chkFraccionable">¿Este producto se vende por porciones? (Ej: Tortas)</label>
-                            </div>
-                            <div class="row g-3" id="divCamposFraccion" style="display:<?= ($producto->es_fraccionable) ? 'flex' : 'none' ?>;">
-                                <div class="col-6">
-                                    <label class="small fw-bold">Número de porciones</label>
-                                    <input type="number" name="fracciones_total" class="form-control" value="<?= $producto->fracciones_total ?>" min="2" <?= (!$producto->es_fraccionable) ? 'disabled' : '' ?>>
-                                </div>
-                                <div class="col-6">
-                                    <label class="small fw-bold">Precio por Porción (S/)</label>
-                                    <input type="number" name="precio_fraccion" class="form-control" step="any" value="<?= $producto->precio_fraccion ?>" <?= (!$producto->es_fraccionable) ? 'disabled' : '' ?>>
-                                </div>
-                            </div>
-                        </div>
-
-                        <hr class="my-5 opacity-25">
-
-                        <div class="d-flex flex-column flex-md-row gap-3">
-                            <button type="submit" id="btnActualizar" class="btn btn-warning btn-lg rounded-pill flex-grow-1 shadow text-white fw-bold">
-                                <i class="bi bi-save2 me-2"></i> Actualizar Producto
-                            </button>
-                            <a href="<?= BASE_URL ?>/productos" class="btn btn-light btn-lg rounded-pill px-4">
-                                <i class="bi bi-x-lg me-2"></i> Cancelar
-                            </a>
-                        </div>
-                    </form>
+                <div class="d-grid gap-2">
+                    <button type="submit" id="btnActualizar" class="btn-carta-primary d-flex align-items-center justify-content-center gap-2 py-3">
+                        <i class="bi bi-save2 fs-5"></i> Actualizar producto
+                    </button>
+                    <a href="<?= BASE_URL ?>/productos" class="carta-btn-edit d-flex align-items-center justify-content-center gap-2 py-3">
+                        <i class="bi bi-x-lg"></i> Cancelar
+                    </a>
                 </div>
             </div>
         </div>
-    </div>
+
+    </form>
 </div>
 
 <style>
-    .bg-pink-light { background-color: #ffeef2; }
-    .bg-mint-light { background-color: #e2fdf2; }
-    .text-pink { color: var(--bakery-pink); }
-    .text-pink-light { color: #ffccd5; }
-    .cursor-pointer { cursor: pointer; }
-    .object-fit-cover { object-fit: cover; }
-    
-    .form-label {
-        color: var(--bakery-chocolate);
-        margin-bottom: 0.5rem;
-    }
-
-    .form-control:focus, .form-select:focus {
-        border-color: var(--bakery-pink);
-        box-shadow: 0 0 0 0.25rem rgba(255, 182, 193, 0.2);
-    }
+.carta-back-btn {
+    width:38px; height:38px; border-radius:9px; border:1.5px solid var(--myn-border);
+    background:var(--myn-surface); color:var(--myn-ink); display:grid; place-items:center;
+    text-decoration:none; font-size:1rem; flex:none;
+    transition: background .15s, border-color .15s, color .15s;
+}
+.carta-back-btn:hover { background:var(--myn-field); color:var(--myn-primary); border-color:var(--myn-primary); }
+.myn-form-panel { background:var(--myn-surface); border:1px solid var(--myn-border); border-radius:16px; overflow:hidden; }
+.myn-form-panel-title {
+    padding:.9rem 1.2rem; font-size:.85rem; font-weight:700;
+    text-transform:uppercase; letter-spacing:.07em; color:var(--myn-muted);
+    border-bottom:1px solid var(--myn-border); display:flex; align-items:center; gap:7px;
+}
+.myn-form-panel-hint {
+    margin-left:auto; font-size:.75rem; font-weight:500; text-transform:none;
+    letter-spacing:0; color:var(--myn-muted); background:var(--myn-field);
+    padding:.15rem .6rem; border-radius:999px;
+}
+.myn-form-panel-body { padding:1.2rem; }
+.myn-label { font-size:.85rem; font-weight:600; color:var(--myn-ink); display:block; margin-bottom:.4rem; }
+.myn-input {
+    width:100%; padding:.5rem .75rem;
+    border:1.5px solid var(--myn-border); border-radius:9px;
+    font-size:.9rem; background:var(--myn-surface); color:var(--myn-ink);
+    outline:none; transition:border-color .18s, box-shadow .18s; font-family:inherit;
+}
+.myn-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(244,140,6,.12); }
+textarea.myn-input { resize:vertical; }
+.myn-input-group { position:relative; display:flex; align-items:center; }
+.myn-input-prefix { position:absolute; left:12px; font-size:.9rem; color:var(--myn-muted); pointer-events:none; z-index:1; }
+.myn-input--prefixed { padding-left:2rem; }
+.cursor-pointer { cursor:pointer; }
+.myn-img-uploader {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border:2px dashed var(--myn-border); border-radius:12px;
+    padding:1.5rem 1rem; cursor:pointer; width:100%;
+    color:var(--myn-muted); transition:border-color .18s, background .18s; min-height:140px;
+}
+.myn-img-uploader:hover { border-color:var(--myn-primary); background:var(--myn-primary-soft); }
+.myn-img-preview { width:100%; max-height:160px; object-fit:cover; border-radius:10px; }
+.btn-carta-primary {
+    background:var(--myn-primary); color:#fff; border:none;
+    border-radius:10px; padding:.55rem 1.2rem; font-size:.9rem;
+    font-weight:600; cursor:pointer;
+    transition:background .18s, transform .15s; text-decoration:none;
+}
+.btn-carta-primary:hover { background:var(--myn-primary-dark); color:#fff; }
+.carta-btn-edit {
+    display:inline-flex; align-items:center; padding:.35rem .85rem; border-radius:8px;
+    font-size:.82rem; font-weight:600; color:var(--myn-ink); background:var(--myn-field);
+    border:1.5px solid var(--myn-border); text-decoration:none; cursor:pointer;
+    transition:background .15s, border-color .15s, color .15s;
+}
+.carta-btn-edit:hover { background:var(--myn-primary-soft); border-color:var(--myn-primary); color:var(--myn-primary-dark); }
+html[data-theme="dark"] .myn-input { background:var(--myn-field); color:var(--myn-ink); border-color:var(--myn-border); }
 </style>
 
 <script>
-    const cbo = document.getElementById('cboControlStock');
-    const divs = document.querySelectorAll('.div-stock-manual');
-    const cardFraccion = document.getElementById('cardFraccionamiento');
-    const chkFrac = document.getElementById('chkFraccionable');
-    const divFrac = document.getElementById('divCamposFraccion');
-    
-    const inputFracciones = document.querySelector('input[name="fracciones_total"]');
-    const inputPrecioFraccion = document.querySelector('input[name="precio_fraccion"]');
-    const inputPrecioVenta = document.querySelector('input[name="precio_venta"]');
+const cbo = document.getElementById('cboControlStock');
+const divs = document.querySelectorAll('.div-stock-manual');
+const inputPrecioVenta = document.querySelector('input[name="precio_venta"]');
 
-    function toggleVisibilidad() {
-        if(cbo.value === 'MANUAL') {
-            divs.forEach(d => d.style.display = 'block');
-            cardFraccion.style.display = 'block';
-        } else {
-            divs.forEach(d => d.style.display = 'none');
-            cardFraccion.style.display = 'none';
-            // Desactivar y ocultar campos de fraccionamiento
-            chkFrac.checked = false;
-            divFrac.style.display = 'none';
-            inputFracciones.disabled = true;
-            inputPrecioFraccion.disabled = true;
-        }
+function toggleVisibilidad() {
+    const manual = cbo.value === 'MANUAL';
+    divs.forEach(d => d.style.display = manual ? 'block' : 'none');
+}
+cbo.addEventListener('change', toggleVisibilidad);
+
+const imgInp = document.getElementById('imgInp');
+const imgPreviewImg = document.getElementById('imgPreviewImg');
+const imgPlaceholder = document.getElementById('imgPlaceholder');
+imgInp.onchange = () => {
+    const [file] = imgInp.files;
+    if (file) {
+        imgPreviewImg.src = URL.createObjectURL(file);
+        imgPreviewImg.classList.remove('d-none');
+        if (imgPlaceholder) imgPlaceholder.classList.add('d-none');
     }
+};
 
-    function calcularPrecioTotal() {
-        if(chkFrac.checked) {
-            const porciones = parseFloat(inputFracciones.value) || 0;
-            const precioPorcion = parseFloat(inputPrecioFraccion.value) || 0;
-            
-            if(porciones > 0 && precioPorcion > 0) {
-                const total = porciones * precioPorcion;
-                inputPrecioVenta.value = total.toFixed(2);
-            }
-        }
-    }
-
-    cbo.addEventListener('change', toggleVisibilidad);
-    
-    chkFrac.addEventListener('change', () => {
-        const isChecked = chkFrac.checked;
-        divFrac.style.display = isChecked ? 'flex' : 'none';
-        inputFracciones.disabled = !isChecked;
-        inputPrecioFraccion.disabled = !isChecked;
-        calcularPrecioTotal();
-    });
-
-    inputFracciones.addEventListener('input', calcularPrecioTotal);
-    inputPrecioFraccion.addEventListener('input', calcularPrecioTotal);
-
-    // Preview de Imagen
-    const imgInp = document.getElementById('imgInp');
-    const newPreview = document.getElementById('newPreview');
-    const newImg = newPreview.querySelector('img');
-
-    imgInp.onchange = evt => {
-        const [file] = imgInp.files
-        if (file) {
-            newImg.src = URL.createObjectURL(file)
-            newPreview.classList.remove('d-none');
-            // Ocultar original si existe preview actual
-            const currentImg = document.getElementById('previewImg');
-            if(currentImg) currentImg.style.opacity = '0.3';
-        }
-    }
-
-    // DEBUGGING DEL FORMULARIO
-    const form = document.getElementById('formActualizar');
-    const btnActualizar = document.getElementById('btnActualizar');
-    
-    console.log('Form element:', form);
-    console.log('Button element:', btnActualizar);
-    console.log('Form action:', form ? form.action : 'NO FORM');
-    console.log('Form method:', form ? form.method : 'NO FORM');
-    
-    if (form) {
-        form.addEventListener('submit', function(e) {
-            console.log('=== FORM SUBMIT EVENT TRIGGERED ===');
-            console.log('Event:', e);
-            console.log('Form data check:');
-            const formData = new FormData(form);
-            for (let [key, value] of formData.entries()) {
-                console.log(key + ':', value);
-            }
-            console.log('=== ALLOWING FORM SUBMISSION ===');
-            // NO prevenir - dejar que se envíe
-            // e.preventDefault();
-        });
-    }
-    
-    if (btnActualizar) {
-        btnActualizar.addEventListener('click', function(e) {
-            console.log('=== BUTTON CLICKED ===');
-            console.log('Button type:', this.type);
-        });
-    }
 </script>
 
 <?php require_once APP_PATH . '/views/layouts/footer.php'; ?>

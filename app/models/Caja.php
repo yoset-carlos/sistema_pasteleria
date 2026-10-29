@@ -105,6 +105,24 @@ class Caja extends Model {
         }
         return $resumen;
     }
+
+    public static function calcularRendicion(object $sesion, array $resumen): array {
+        $efectivo = (float)($resumen['EFECTIVO']['total'] ?? 0);
+        $totalVentas = 0.0;
+        foreach ($resumen as $pago) $totalVentas += (float)$pago['total'];
+        $inicial = (float)$sesion->monto_inicial;
+        $ingresos = (float)$sesion->total_ingresos;
+        $egresos = (float)$sesion->total_egresos;
+        return [
+            'inicial' => $inicial,
+            'ventas_efectivo' => $efectivo,
+            'ventas_no_efectivo' => $totalVentas - $efectivo,
+            'total_ventas' => $totalVentas,
+            'ingresos' => $ingresos,
+            'egresos' => $egresos,
+            'esperado' => $inicial + $efectivo + $ingresos - $egresos,
+        ];
+    }
     
     // Versión detallada para reporte
     public function getResumenPagos($sesionId) {
@@ -144,20 +162,9 @@ class Caja extends Model {
 
     public function cerrarSesion($sesionId, $montoFisico) {
         // Calcular totales finales sistema
-        $resumen = $this->getResumenSesion($sesionId);
-        $ventasEfectivo = $resumen['EFECTIVO']['total'] ?? 0;
-        
-        $totalVentasGeneral = 0;
-        foreach($resumen as $metodo => $info) {
-            $totalVentasGeneral += $info['total'];
-        }
-        $ventasOtros = $totalVentasGeneral - $ventasEfectivo; // Solo informativo
-
         $sesion = $this->getSesionById($sesionId);
-        
-        // Fórmula: Esperado = Inicial + Ingresos - Egresos + Ventas(Solo Efectivo)
-        // Nota: Las ventas por tarjeta NO suman al dinero físico en caja.
-        $esperado = $sesion->monto_inicial + $sesion->total_ingresos - $sesion->total_egresos + $ventasEfectivo;
+        $rendicion = self::calcularRendicion($sesion, $this->getResumenSesion($sesionId));
+        $esperado = $rendicion['esperado'];
         
         $diferencia = $montoFisico - $esperado;
 
@@ -171,7 +178,7 @@ class Caja extends Model {
                 WHERE id = ?";
         
         $this->db->prepare($sql)->execute([
-            $totalVentasGeneral,
+            $rendicion['total_ventas'],
             $esperado,
             $montoFisico,
             $diferencia,
@@ -181,7 +188,8 @@ class Caja extends Model {
         return ['esperado' => $esperado, 'diferencia' => $diferencia];
     }
 
-    public function actualizarMedioPago($ventaId, $nuevoMetodo) {
+    public function actualizarMedioPago($ventaId, $nuevoMetodo, $sesionId) {
+        if (!in_array($nuevoMetodo, ['EFECTIVO', 'TARJETA', 'YAPE', 'PLIN', 'TRANSFERENCIA'], true)) return false;
         // En este sistema simplificado, asumimos un solo pago por venta o actualizamos todos
         // Para ser más precisos, borramos pagos previos y creamos uno nuevo con el total
         $db = $this->db;
@@ -189,11 +197,14 @@ class Caja extends Model {
             $db->beginTransaction();
 
             // Obtener el total de la venta original para no perderlo
-            $stmt = $db->prepare("SELECT total FROM ventas WHERE id = ?");
+            $stmt = $db->prepare("SELECT total, caja_sesion_id FROM ventas WHERE id = ? FOR UPDATE");
             $stmt->execute([$ventaId]);
-            $total = $stmt->fetchColumn();
+            $venta = $stmt->fetch();
 
-            if (!$total) throw new Exception("Venta no encontrada");
+            if (!$venta || (int)$venta->caja_sesion_id !== (int)$sesionId) {
+                throw new RuntimeException('La venta no pertenece a esta sesión de caja.');
+            }
+            $total = $venta->total;
 
             // Borrar pagos anteriores
             $db->prepare("DELETE FROM venta_pagos WHERE venta_id = ?")->execute([$ventaId]);
@@ -211,7 +222,7 @@ class Caja extends Model {
     }
 
     public function getSesionById($id) {
-        $stmt = $this->db->prepare("SELECT * FROM caja_sesiones WHERE id = ?");
+        $stmt = $this->db->prepare("SELECT s.*, c.nombre AS caja_nombre FROM caja_sesiones s JOIN cajas c ON c.id = s.caja_id WHERE s.id = ?");
         $stmt->execute([$id]);
         return $stmt->fetch();
     }

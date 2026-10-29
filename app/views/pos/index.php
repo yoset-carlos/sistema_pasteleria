@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>POS - Sweet POS</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Punto de venta · MYN SYSTEMS</title>
+    <script src="<?= BASE_URL ?>/assets/js/theme.js?v=<?= filemtime(PUBLIC_PATH . '/assets/js/theme.js') ?>"></script>
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- Bootstrap 5 -->
@@ -166,12 +167,94 @@
             box-shadow: 0 6px 20px rgba(0, 176, 155, 0.6);
         }
         
-        /* Auto Colors for Categories */
-        .circle-orange { background: #FFE0B2; }
-        .circle-pink { background: #F8BBD0; }
-        .circle-green { background: #C8E6C9; }
-        .circle-blue { background: #BBDEFB; }
-        .circle-brown { background: #D7CCC8; }
+        /* Lucide Avatars y círculos estilizados */
+        .product-img-wrapper {
+            height: 64px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .pos-avatar-circle {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.28s ease, filter 0.2s ease;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .product-card:hover .pos-avatar-circle {
+            transform: scale(1.1) translateY(-2px);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+        }
+        .pos-prod-lucide {
+            width: 25px;
+            height: 25px;
+            stroke-width: 1.9;
+            stroke: currentColor;
+            display: block;
+            transition: transform 0.25s ease;
+        }
+        .product-card:hover .pos-prod-lucide {
+            transform: scale(1.08);
+        }
+
+        /* Paleta temática modo claro */
+        .pos-avatar-circle.circle-amber   { background: rgba(244, 140, 6, 0.12); color: #d97706; border: 1.5px solid rgba(244, 140, 6, 0.26); }
+        .pos-avatar-circle.circle-cyan    { background: rgba(14, 165, 233, 0.12); color: #0284c7; border: 1.5px solid rgba(14, 165, 233, 0.26); }
+        .pos-avatar-circle.circle-rose    { background: rgba(244, 63, 94, 0.12); color: #e11d48; border: 1.5px solid rgba(244, 63, 94, 0.26); }
+        .pos-avatar-circle.circle-emerald { background: rgba(16, 185, 129, 0.12); color: #059669; border: 1.5px solid rgba(16, 185, 129, 0.26); }
+        .pos-avatar-circle.circle-red     { background: rgba(239, 68, 68, 0.12); color: #dc2626; border: 1.5px solid rgba(239, 68, 68, 0.26); }
+        .pos-avatar-circle.circle-orange  { background: rgba(249, 115, 22, 0.12); color: #ea580c; border: 1.5px solid rgba(249, 115, 22, 0.26); }
+        .pos-avatar-circle.circle-blue    { background: rgba(59, 130, 246, 0.12); color: #2563eb; border: 1.5px solid rgba(59, 130, 246, 0.26); }
+        .pos-avatar-circle.circle-yellow  { background: rgba(234, 179, 8, 0.14); color: #b45309; border: 1.5px solid rgba(234, 179, 8, 0.28); }
+        .pos-avatar-circle.circle-purple  { background: rgba(168, 85, 247, 0.12); color: #9333ea; border: 1.5px solid rgba(168, 85, 247, 0.26); }
+        .pos-avatar-circle.circle-warm    { background: rgba(217, 119, 6, 0.12); color: #b45309; border: 1.5px solid rgba(217, 119, 6, 0.26); }
+        .pos-avatar-circle.circle-slate   { background: rgba(100, 116, 139, 0.12); color: #475569; border: 1.5px solid rgba(100, 116, 139, 0.26); }
+
+        /* Paleta temática modo oscuro (data-theme="dark") */
+        html[data-theme="dark"] .pos-avatar-circle.circle-amber   { background: rgba(244, 140, 6, 0.18); color: #ffb74d; border: 1.5px solid rgba(244, 140, 6, 0.35); box-shadow: 0 0 14px rgba(244, 140, 6, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-cyan    { background: rgba(14, 165, 233, 0.18); color: #38bdf8; border: 1.5px solid rgba(14, 165, 233, 0.35); box-shadow: 0 0 14px rgba(14, 165, 233, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-rose    { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1.5px solid rgba(244, 63, 94, 0.35); box-shadow: 0 0 14px rgba(244, 63, 94, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-emerald { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1.5px solid rgba(16, 185, 129, 0.35); box-shadow: 0 0 14px rgba(16, 185, 129, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-red     { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1.5px solid rgba(239, 68, 68, 0.35); box-shadow: 0 0 14px rgba(239, 68, 68, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-orange  { background: rgba(249, 115, 22, 0.18); color: #fb923c; border: 1.5px solid rgba(249, 115, 22, 0.35); box-shadow: 0 0 14px rgba(249, 115, 22, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-blue    { background: rgba(59, 130, 246, 0.18); color: #60a5fa; border: 1.5px solid rgba(59, 130, 246, 0.35); box-shadow: 0 0 14px rgba(59, 130, 246, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-yellow  { background: rgba(234, 179, 8, 0.18); color: #facc15; border: 1.5px solid rgba(234, 179, 8, 0.35); box-shadow: 0 0 14px rgba(234, 179, 8, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-purple  { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1.5px solid rgba(168, 85, 247, 0.35); box-shadow: 0 0 14px rgba(168, 85, 247, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-warm    { background: rgba(217, 119, 6, 0.18); color: #f59e0b; border: 1.5px solid rgba(217, 119, 6, 0.35); box-shadow: 0 0 14px rgba(217, 119, 6, 0.12); }
+        html[data-theme="dark"] .pos-avatar-circle.circle-slate   { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1.5px solid rgba(148, 163, 184, 0.3); box-shadow: 0 0 14px rgba(148, 163, 184, 0.08); }
+
+        /* Categorías icons */
+        .cat-btn {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 6px !important;
+        }
+        .cat-lucide-icon {
+            width: 15px;
+            height: 15px;
+            stroke-width: 2;
+            flex: none;
+        }
+
+        /* Buscador Lucide */
+        .search-wrapper { position: relative; }
+        .search-lucide-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 17px;
+            height: 17px;
+            stroke-width: 2;
+            color: var(--myn-muted);
+            pointer-events: none;
+        }
 
         /* Search Bar */
         .search-container {
@@ -239,49 +322,149 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/myn.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/myn.css') ?>">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/myn-pos.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/myn-pos.css') ?>">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/comanda.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/comanda.css') ?>">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/theme.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/theme.css') ?>">
 </head>
 <body class="bg-light">
+<?php
+$module = 'pos';
+$submodule = '';
+$role = (string)Session::get('user_role');
+$userName = (string)Session::get('user_name');
 
-<!-- Header -->
-<nav class="navbar pos-header px-3 d-none d-md-flex justify-content-between align-items-center">
-    <div class="d-flex align-items-center gap-3">
-        <a class="btn btn-outline-secondary rounded-pill btn-sm" href="<?= BASE_URL ?>/dashboard">
-            <i class="bi bi-arrow-left"></i> <span class="d-none d-md-inline">Salir</span>
-        </a>
-        <div class="d-flex align-items-center gap-2">
-            <img src="https://cdn-icons-png.flaticon.com/512/1869/1869042.png" alt="Logo" class="shadow-sm rounded-circle bg-white p-1" style="width: 35px; height: 35px; border: 1px solid var(--bakery-pink);">
-            <div class="d-none d-md-flex flex-column">
-                 <span class="fw-bold fs-6" style="color: var(--bakery-chocolate);">Caja: <?= $user_name ?></span>
-                 <?php if($mesa_id): ?>
-                    <span class="badge bg-warning text-dark" style="font-size: 0.7rem;">Mesa: <?= $mesa_nombre ?></span>
-                 <?php else: ?>
-                    <small class="text-muted" style="font-size: 0.7rem;">Venta Rápida</small>
-                 <?php endif; ?>
+function resolverIconoLucidePos($nombre, $catId) {
+    $n = mb_strtolower(trim($nombre), 'UTF-8');
+
+    // 1. Carnes, Bisteck, Lomo, Saltados, Parrilla (Alta prioridad: evita que 'bisteck al jugo' se confunda con jugo)
+    if (str_contains($n, 'bisteck') || str_contains($n, 'bistec') || str_contains($n, 'carne') || str_contains($n, 'lomo') || str_contains($n, 'asado') || str_contains($n, 'churrasco') || str_contains($n, 'parrilla') || (str_contains($n, 'saltado') && !str_contains($n, 'pollo'))) {
+        return ['icon' => 'beef', 'circle' => 'circle-red'];
+    }
+    // 2. Pollo, Aves, Milanesa
+    if (str_contains($n, 'pollo') || str_contains($n, 'milanesa') || str_contains($n, 'alita') || str_contains($n, 'broaster') || str_contains($n, 'nugget')) {
+        return ['icon' => 'drumstick', 'circle' => 'circle-orange'];
+    }
+    // 3. Pescados / Mariscos / Trucha
+    if (str_contains($n, 'trucha') || str_contains($n, 'pescado') || str_contains($n, 'ceviche') || str_contains($n, 'marisco') || str_contains($n, 'chicharron de pescado')) {
+        return ['icon' => 'fish', 'circle' => 'circle-blue'];
+    }
+    // 4. Sopas, caldos (ej: caldo de gallina)
+    if (str_contains($n, 'sopa') || str_contains($n, 'caldo') || str_contains($n, 'crema') || str_contains($n, 'menestron') || str_contains($n, 'chupe')) {
+        return ['icon' => 'soup', 'circle' => 'circle-emerald'];
+    }
+    // 5. Agua y botellas minerales
+    if (str_contains($n, 'agua') || str_contains($n, 'cielo') || str_contains($n, 'loa') || str_contains($n, 'mineral') || str_contains($n, 'san mateo')) {
+        return ['icon' => 'glass-water', 'circle' => 'circle-cyan'];
+    }
+    // 6. Jugos, gaseosas, refrescos, bebidas frías
+    if (str_contains($n, 'jugo') || str_contains($n, 'gaseosa') || str_contains($n, 'refresco') || str_contains($n, 'chicha') || str_contains($n, 'limonada') || str_contains($n, 'maracuya') || str_contains($n, 'naranja') || str_contains($n, 'papaya') || str_contains($n, 'fresa') || str_contains($n, 'surtido') || str_contains($n, 'frugos') || str_contains($n, 'caribeño') || str_contains($n, 'caribeno') || str_contains($n, 'bebida')) {
+        return ['icon' => 'cup-soda', 'circle' => 'circle-cyan'];
+    }
+    // 7. Cerveza / Licores
+    if (str_contains($n, 'cerveza') || str_contains($n, 'pilsen') || str_contains($n, 'cusqueña') || str_contains($n, 'corona') || str_contains($n, 'cristal')) {
+        return ['icon' => 'beer', 'circle' => 'circle-amber'];
+    }
+    if (str_contains($n, 'vino') || str_contains($n, 'pisco') || str_contains($n, 'trago') || str_contains($n, 'coctel') || str_contains($n, 'cocktail')) {
+        return ['icon' => 'wine', 'circle' => 'circle-rose'];
+    }
+    // 8. Cafés, chocolates calientes, infusiones, té (usando palabra exacta para 'te')
+    if (str_contains($n, 'cafe') || str_contains($n, 'café') || str_contains($n, 'capuchino') || str_contains($n, 'cappu') || str_contains($n, 'americano') || str_contains($n, 'espresso') || str_contains($n, 'moka') || str_contains($n, 'latte') || str_contains($n, 'chocolate') || str_contains($n, 'infusion') || str_contains($n, 'manzanilla') || str_contains($n, 'anis') || preg_match('/\b(te|té)\b/u', $n)) {
+        return ['icon' => 'coffee', 'circle' => 'circle-amber'];
+    }
+    // 9. Platos principales / Almuerzo / Arroz / Chaufa / Tallarín
+    if (str_contains($n, 'arroz') || str_contains($n, 'chaufa') || str_contains($n, 'cubana') || str_contains($n, 'almuerzo') || str_contains($n, 'segundo') || str_contains($n, 'menu') || str_contains($n, 'menú') || str_contains($n, 'tallarin') || str_contains($n, 'spaghetti') || str_contains($n, 'pasta')) {
+        return ['icon' => 'utensils', 'circle' => 'circle-emerald'];
+    }
+    // 10. Huevos / Desayunos
+    if (str_contains($n, 'huevo') || str_contains($n, 'omelette') || str_contains($n, 'desayuno') || str_contains($n, 'revuelto') || str_contains($n, 'frito')) {
+        return ['icon' => 'egg-fried', 'circle' => 'circle-yellow'];
+    }
+    // 11. Sándwiches / Panes / Empanadas / Salteñas / Tostadas / Briosh
+    if (str_contains($n, 'sandwich') || str_contains($n, 'sandwhich') || str_contains($n, 'pan') || str_contains($n, 'bocadillo') || str_contains($n, 'empanada') || str_contains($n, 'salteña') || str_contains($n, 'saltena') || str_contains($n, 'tostada') || str_contains($n, 'hamburguesa') || str_contains($n, 'croissant') || str_contains($n, 'briosh') || str_contains($n, 'brioche')) {
+        return ['icon' => 'sandwich', 'circle' => 'circle-warm'];
+    }
+    // 12. Tortas enteras / Cakes
+    if (str_contains($n, 'torta') || str_contains($n, '3 leches') || str_contains($n, 'tres leches') || str_contains($n, 'peppa') || str_contains($n, 'selva') || str_contains($n, 'keke') || str_contains($n, 'vainilla') || str_contains($n, 'afrutad') || (str_contains($n, 'cake') && !str_contains($n, 'slice'))) {
+        return ['icon' => 'cake', 'circle' => 'circle-rose'];
+    }
+    // 13. Tajadas / Pasteles / Tartaletas / Postres
+    if (str_contains($n, 'tajada') || str_contains($n, 'pastel') || str_contains($n, 'pie') || str_contains($n, 'tartaleta') || str_contains($n, 'pudin') || str_contains($n, 'flan') || str_contains($n, 'suspiro') || str_contains($n, 'struden') || str_contains($n, 'porcion') || str_contains($n, 'porción')) {
+        return ['icon' => 'cake-slice', 'circle' => 'circle-rose'];
+    }
+    // 14. Galletas / Alfajores / Dulces
+    if (str_contains($n, 'alfajor') || str_contains($n, 'galleta') || str_contains($n, 'cookie') || str_contains($n, 'brownie') || str_contains($n, 'dulce') || str_contains($n, 'bocadito') || str_contains($n, 'qq')) {
+        return ['icon' => 'cookie', 'circle' => 'circle-purple'];
+    }
+    // 15. Ensaladas
+    if (str_contains($n, 'ensalada') || str_contains($n, 'vegetal') || str_contains($n, 'palta')) {
+        return ['icon' => 'salad', 'circle' => 'circle-emerald'];
+    }
+    // 16. Empaques / Extras / Servicios
+    if (str_contains($n, 'taper') || str_contains($n, 'vaso') || str_contains($n, 'vela') || str_contains($n, 'bolsa') || str_contains($n, 'descartable') || str_contains($n, 'baño') || str_contains($n, 'caja')) {
+        return ['icon' => 'package', 'circle' => 'circle-slate'];
+    }
+
+    // Por categoría si no coincide con las palabras clave
+    return match ((int)$catId) {
+        1 => ['icon' => 'cake', 'circle' => 'circle-rose'],
+        2 => ['icon' => 'utensils', 'circle' => 'circle-emerald'],
+        3 => ['icon' => 'coffee', 'circle' => 'circle-amber'],
+        4 => ['icon' => 'cake-slice', 'circle' => 'circle-rose'],
+        6 => ['icon' => 'cup-soda', 'circle' => 'circle-cyan'],
+        8 => ['icon' => 'egg-fried', 'circle' => 'circle-yellow'],
+        11 => ['icon' => 'sparkles', 'circle' => 'circle-slate'],
+        default => ['icon' => 'utensils', 'circle' => 'circle-amber']
+    };
+}
+?>
+<div class="myn-app myn-app--pos" id="mynApp">
+    <div class="myn-overlay" data-sidebar-close></div>
+    <?php require APP_PATH . '/views/layouts/myn_sidebar.php'; ?>
+    <main class="myn-main myn-main--pos">
+        <header class="myn-topbar myn-pos-topbar">
+            <button class="myn-icon-button myn-sidebar-toggle d-none d-lg-inline-grid" type="button" data-sidebar-toggle aria-controls="mynSidebar" aria-label="Contraer menú" title="Contraer menú" aria-expanded="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3" width="19" height="18" rx="2"/><path d="M7.5 3v18M15 8l-4 4 4 4"/></svg></button>
+            <button class="myn-icon-button d-lg-none" type="button" data-sidebar-open aria-controls="mynSidebar" aria-label="Abrir menú" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i></button>
+            <div class="myn-breadcrumb"><span>MYN</span><i class="bi bi-chevron-right" aria-hidden="true"></i><strong>Punto de venta</strong></div>
+            <?php if ($mesa_id): ?><span class="myn-pos-table">Mesa: <?= htmlspecialchars((string)$mesa_nombre, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
+            <div class="myn-pos-toolbar">
+                <button class="btn btn-sm btn-outline-secondary" type="button" onclick="abrirModalCategorias()" aria-label="Categorías" title="Categorías"><i class="bi bi-tags" aria-hidden="true"></i><span class="d-none d-xl-inline">Categorías</span></button>
+                <a href="<?= BASE_URL ?>/mesas" class="btn btn-sm btn-outline-secondary" aria-label="Mesas" title="Mesas"><i class="bi bi-grid-3x3" aria-hidden="true"></i><span class="d-none d-xl-inline">Mesas</span></a>
+                <button class="btn btn-sm btn-outline-secondary" type="button" onclick="reimprimirUltimo()" aria-label="Último ticket" title="Último ticket"><i class="bi bi-printer" aria-hidden="true"></i><span class="d-none d-xl-inline">Último ticket</span></button>
             </div>
-        </div>
-    </div>
-    
-    <div class="d-flex gap-2">
-        <button class="btn btn-sm btn-outline-info rounded-pill" onclick="abrirModalCategorias()"><i class="bi bi-tag-fill"></i> Cats</button>
-        <a href="<?= BASE_URL ?>/mesas" class="btn btn-sm btn-outline-primary rounded-pill"><i class="bi bi-grid-3x3"></i> Mesas</a>
-        <button class="btn btn-sm btn-warning rounded-pill text-white" onclick="reimprimirUltimo()"><i class="bi bi-printer"></i> Ticket</button>
-    </div>
-</nav>
+            <button class="myn-icon-button myn-theme-toggle" type="button" data-theme-toggle aria-label="Usar tema claro" title="Usar tema claro"><i class="bi bi-sun" aria-hidden="true"></i></button>
+        </header>
 
-<div class="container-fluid pos-container pb-5">
+<div class="container-fluid pos-container myn-pos-container pb-5">
     <div class="row h-100">
         
         <!-- COLUMNA IZQUIERDA: PRODUCTOS -->
         <div id="panelProductos" class="col-md-7 col-lg-8 h-100 d-flex flex-column p-0">
             <!-- Categorías -->
+            <!-- Categorías -->
             <div class="categories-scroll p-3 d-flex flex-nowrap overflow-auto gap-2 border-bottom" style="background: rgba(255,255,255,0.5);">
-                <button class="btn cat-btn active" data-id="all" onclick="filtrarProductos('all')" data-text="Todo"><span>Todo</span></button>
+                <button class="btn cat-btn active" data-id="all" onclick="filtrarProductos('all')" data-text="Todo">
+                    <i data-lucide="layout-grid" class="cat-lucide-icon"></i>
+                    <span>Todo</span>
+                </button>
                 <?php foreach($categorias as $cat): ?>
+                    <?php 
+                        $cn = mb_strtolower($cat->nombre, 'UTF-8');
+                        $catIcon = 'tag';
+                        if (str_contains($cn, 'cafe') || str_contains($cn, 'café')) $catIcon = 'coffee';
+                        elseif (str_contains($cn, 'desayuno')) $catIcon = 'egg-fried';
+                        elseif (str_contains($cn, 'extra')) $catIcon = 'sparkles';
+                        elseif (str_contains($cn, 'jugo') || str_contains($cn, 'bebida')) $catIcon = 'cup-soda';
+                        elseif (str_contains($cn, 'menu') || str_contains($cn, 'menú')) $catIcon = 'utensils';
+                        elseif (str_contains($cn, 'pastel')) $catIcon = 'cake-slice';
+                        elseif (str_contains($cn, 'torta')) $catIcon = 'cake';
+                    ?>
                     <button class="btn cat-btn" 
                             data-id="<?= $cat->id ?>" 
                             onclick="filtrarProductos(<?= $cat->id ?>)"
-                            data-text="<?= $cat->nombre ?>">
-                        <span><?= $cat->nombre ?></span>
+                            data-text="<?= htmlspecialchars((string)$cat->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                        <i data-lucide="<?= $catIcon ?>" class="cat-lucide-icon"></i>
+                        <span><?= htmlspecialchars((string)$cat->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                     </button>
                 <?php endforeach; ?>
             </div>
@@ -289,83 +472,20 @@
             <!-- Buscador de Productos -->
             <div class="search-container">
                 <div class="d-flex gap-2 align-items-center">
-                    <!-- Mobile Exit Button -->
-                    <a href="<?= BASE_URL ?>/dashboard" class="btn btn-outline-secondary rounded-circle d-md-none flex-shrink-0" style="width: 42px; height: 42px; display: grid; place-items: center;">
-                        <i class="bi bi-arrow-left"></i>
-                    </a>
-                    
                     <div class="search-wrapper flex-grow-1">
-                        <i class="bi bi-search search-icon"></i>
-                        <input type="text" id="txtBuscarProducto" class="search-input" placeholder="Buscar producto..." onkeyup="filtrarGeneral()">
+                        <i data-lucide="search" class="search-lucide-icon"></i>
+                        <input type="search" id="txtBuscarProducto" class="search-input" placeholder="Buscar producto..." aria-label="Buscar producto" oninput="filtrarGeneral()">
                     </div>
                 </div>
             </div>
             
             <!-- Grid Productos -->
             <div class="products-grid p-4 overflow-auto flex-grow-1" style="background: var(--bakery-bg); padding-bottom: 80px !important;"> <!-- Added padding-bottom for mobile bar -->
+                <p id="productosSinResultados" class="myn-pos-empty" role="status" hidden>No se encontraron productos. Prueba otra búsqueda o categoría.</p>
                 <div class="row g-3" id="gridProductos">
                     <?php foreach($productos as $prod): ?>
                         <?php 
-                            // Lógica de Colores y Emojis "Smart"
-                            $nameLower = strtolower($prod->nombre);
-                            $circleClass = 'circle-blue'; 
-                            $emoji = '🧁'; // Default
-
-                            // 1. Reglas Específicas (Prioridad Alta)
-                            if (str_contains($nameLower, 'almuerzo')) {
-                                $circleClass = 'circle-green';
-                                $emoji = '🍲';
-                            }
-                            elseif (str_contains($nameLower, 'sopa')) {
-                                $circleClass = 'circle-green';
-                                $emoji = '🥣';
-                            }
-                            elseif (str_contains($nameLower, 'americano') || str_contains($nameLower, 'capu') || str_contains($nameLower, 'cappu')) {
-                                $circleClass = 'circle-brown';
-                                $emoji = '🥤';
-                            }
-                            elseif (str_contains($nameLower, 'segundo')) {
-                                $circleClass = 'circle-orange';
-                                if(str_contains($nameLower, 'tallarin') || str_contains($nameLower, 'pasta') || str_contains($nameLower, 'spaguetti')) {
-                                    $emoji = '🍝';
-                                } else {
-                                    $emoji = '🍛';
-                                }
-                            }
-                            // 2. Reglas Generales
-                            elseif (str_contains($nameLower, 'jugo') || str_contains($nameLower, 'naranja') || str_contains($nameLower, 'refresco')) {
-                                $circleClass = 'circle-orange';
-                                $emoji = '🧃';
-                            }
-                            elseif (str_contains($nameLower, 'torta') || str_contains($nameLower, 'pastel') || str_contains($nameLower, 'keke') || str_contains($nameLower, 'pie')) {
-                                $circleClass = 'circle-pink';
-                                $emoji = '🍰';
-                            }
-                            elseif (str_contains($nameLower, 'café') || str_contains($nameLower, 'cafe') || str_contains($nameLower, 'espresso')) {
-                                $circleClass = 'circle-brown';
-                                $emoji = '☕';
-                            }
-                            elseif (str_contains($nameLower, 'choco') || str_contains($nameLower, 'cacao') || str_contains($nameLower, 'brownie')) {
-                                $circleClass = 'circle-brown';
-                                $emoji = '🍫';
-                            }
-                            elseif (str_contains($nameLower, 'ensalada') || str_contains($nameLower, 'vegetariana')) {
-                                $circleClass = 'circle-green';
-                                $emoji = '🥗';
-                            }
-                            elseif (str_contains($nameLower, 'pan') || str_contains($nameLower, 'bocadillo') || str_contains($nameLower, 'sandwich')) {
-                                $circleClass = 'circle-orange';
-                                $emoji = '🥪';
-                            }
-                            elseif (str_contains($nameLower, 'galleta') || str_contains($nameLower, 'cookie')) {
-                                $circleClass = 'circle-brown';
-                                $emoji = '🍪';
-                            }
-                            elseif (str_contains($nameLower, 'helado') || str_contains($nameLower, 'frappe')) {
-                                $circleClass = 'circle-pink';
-                                $emoji = '🍦';
-                            }
-                            // 3. Stock Check
+                            $theme = resolverIconoLucidePos($prod->nombre, $prod->categoria_id);
                             $isOutOfStock = ($prod->control_stock === 'MANUAL' && $prod->stock_actual <= 0);
                         ?>
                         <div class="col-6 col-md-4 col-xl-3 prod-card-container" data-cat="<?= $prod->categoria_id ?>">
@@ -380,15 +500,16 @@
                                     <?php endif; ?>
                                     
                                     <div class="product-img-wrapper mb-2">
-                                        <div class="circle-bg <?= $circleClass ?>"></div>
                                         <?php if($prod->imagen): ?>
-                                            <img src="<?= BASE_URL ?>/<?= $prod->imagen ?>" class="product-img" alt="...">
+                                            <img src="<?= BASE_URL ?>/<?= htmlspecialchars($prod->imagen, ENT_QUOTES) ?>" class="product-img" alt="">
                                         <?php else: ?>
-                                            <span class="fs-1 position-relative z-1" style="font-size: 3rem !important; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));" role="img"><?= $emoji ?></span>
+                                            <div class="pos-avatar-circle <?= $theme['circle'] ?>">
+                                                <i data-lucide="<?= $theme['icon'] ?>" class="pos-prod-lucide"></i>
+                                            </div>
                                         <?php endif; ?>
                                     </div>
-                                    <h6 class="fw-bold mb-0 text-truncate" style="color: var(--bakery-coffee);"><?= $prod->nombre ?></h6>
-                                    <small class="text-muted text-truncate mb-2"><?= $prod->descripcion ?? 'Delicioso' ?></small>
+                                    <h6 class="fw-bold mb-0 text-truncate" style="color: var(--bakery-coffee);"><?= htmlspecialchars((string)$prod->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h6>
+                                    <small class="text-muted text-truncate mb-2"><?= htmlspecialchars((string)($prod->descripcion ?? 'Delicioso'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small>
                                     <div class="mt-auto">
                                         <span class="badge rounded-pill bg-light text-dark border px-3 py-2 fw-bold fs-6">
                                             S/ <?= number_format($prod->precio_venta, 2) ?>
@@ -409,12 +530,15 @@
         <div id="panelCarrito" class="col-md-5 col-lg-4 h-100 d-flex flex-column cart-sidebar shadow-lg p-0 d-none d-md-flex">
             
             <div class="p-3 border-bottom bg-white">
-                <!-- Mobile Back Button -->
+                <div class="myn-cart-heading">
+                    <div class="d-flex align-items-center gap-2">
+                        <button class="myn-icon-button d-md-none" type="button" onclick="mostrarProductosMobile()" aria-label="Volver a productos"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                        <i class="bi bi-bag-check" aria-hidden="true"></i>
+                        <strong>Carrito</strong>
+                    </div>
+                    <span id="cartItemCount" aria-live="polite">0 productos</span>
+                </div>
                 <div class="d-flex align-items-center gap-2 mb-2">
-                     <button class="btn btn-sm btn-outline-secondary rounded-circle d-md-none me-2" onclick="mostrarProductosMobile()" style="width: 38px; height: 38px;">
-                        <i class="bi bi-chevron-left"></i>
-                    </button>
-                    
                     <!-- Selector Tipo Comprobante -->
                     <div class="btn-group w-100 shadow-sm" role="group">
                         <input type="radio" class="btn-check" name="tipoComprobante" id="btnRadioTicket" autocomplete="off" value="TICKET" checked onchange="cambiarTipoComprobante()">
@@ -432,7 +556,7 @@
                     <!-- Input DNI/RUC -->
                     <div class="input-group" style="width: 79%; min-width: 200px;">
                         <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-card-heading text-muted"></i></span>
-                        <input type="tel" class="form-control ps-0" placeholder="DNI/RUC" id="clienteDocumento" maxlength="11" oninput="validarLongitudDoc(this.value)">
+                        <input type="tel" class="form-control ps-0" placeholder="DNI/RUC" aria-label="DNI o RUC del cliente" id="clienteDocumento" maxlength="11" oninput="validarLongitudDoc(this.value)">
                         <span class="input-group-text bg-transparent border-start-0 d-none" id="spinnerSearchWrap">
                             <span class="spinner-border spinner-border-sm text-primary" id="spinnerSearch" role="status"></span>
                         </span>
@@ -441,7 +565,7 @@
                     <!-- Input Nombre -->
                     <div class="input-group flex-grow-1">
                         <span class="input-group-text bg-transparent border-end-0"><i class="bi bi-person text-primary"></i></span>
-                        <input type="text" class="form-control border-start-0" placeholder="Cliente General" id="clienteNombre">
+                        <input type="text" class="form-control border-start-0" placeholder="Cliente General" aria-label="Nombre del cliente" id="clienteNombre">
                     </div>
                 </div>
                 <input type="hidden" id="clienteDireccion" value="-">
@@ -481,7 +605,7 @@
             <!-- Totales -->
             <div class="cart-totals p-4 bg-white border-top shadow-up" style="border-radius: 30px 30px 0 0; z-index: 10;">
                 <div class="d-flex justify-content-between mb-2 text-muted">
-                    <span>Subtotal:</span>
+                    <span>Importe de productos:</span>
                     <span class="fw-bold" id="cartSubtotal">S/ 0.00</span>
                 </div>
                 <!--
@@ -498,7 +622,7 @@
                 
                 <div class="row g-2">
                     <div class="col-4">
-                        <button class="btn btn-outline-danger w-100 py-3 rounded-4" onclick="limpiarCarrito()">
+                        <button class="btn btn-outline-danger w-100 py-3 rounded-4" onclick="limpiarCarrito()" aria-label="Vaciar carrito" title="Vaciar carrito">
                             <i class="bi bi-trash"></i>
                         </button>
                     </div>
@@ -527,14 +651,18 @@
     </div>
 </div>
 
+    </main>
+</div>
+
 <!-- Mobile Bottom Bar -->
 <div id="mobileBottomBar" class="d-md-none fixed-bottom bg-white border-top p-3 shadow-lg d-flex justify-content-between align-items-center" style="z-index: 1050; padding-bottom: 20px !important;">
     <div class="d-flex flex-column">
         <small class="text-muted" style="font-size: 0.75rem;">Total Estimado</small>
         <span class="fs-4 fw-bold text-primary" id="mobileTotal" style="color: var(--bakery-chocolate) !important;">S/ 0.00</span>
     </div>
-    <button class="btn btn-dark rounded-pill px-4 py-2 shadow-sm d-flex align-items-center gap-2" onclick="mostrarCarritoMobile()">
-        <span>Ver Pedido</span>
+    <button class="btn btn-dark rounded-pill px-4 py-2 shadow-sm d-flex align-items-center gap-2" type="button" onclick="mostrarCarritoMobile()" aria-label="Ver carrito">
+        <i class="bi bi-bag-check" aria-hidden="true"></i>
+        <span>Ver carrito</span>
         <span class="badge bg-white text-dark rounded-pill" id="mobileCount">0</span>
     </button>
 </div>
@@ -631,38 +759,6 @@
   </div>
 </div>
 
-<!-- Modal Fraccionamiento (Tortas) -->
-<div class="modal fade" id="modalFraccion" tabindex="-1" data-bs-backdrop="static">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 overflow-hidden" style="border-radius: 20px;">
-            <div class="modal-header border-0 text-dark justify-content-center position-relative" style="background-color: #FFC007;"> <!-- Yellow Header -->
-                <h5 class="modal-title fw-bold fs-5">¿Cómo desea vender?</h5>
-                <button type="button" class="btn-close position-absolute end-0 top-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4 text-center bg-white">
-                
-                <!-- Nombre del Producto -->
-                <p class="fw-bold text-dark mb-3" id="fraccionProdNombre">Producto</p>
-                
-                <!-- Botón Entera -->
-                <button class="btn btn-light border shadow-sm w-100 py-3 mb-3 d-flex flex-column align-items-center justify-content-center" 
-                        style="border-radius: 50px; height: 100px;" onclick="confirmarFraccion(false)">
-                    <span class="fw-bold text-dark fs-6">ENTERA / UNIDAD</span>
-                    <span class="fw-bold fs-5" id="lblPrecioEntero">S/ 0.00</span>
-                </button>
-
-                <!-- Botón Porción -->
-                <button class="btn w-100 py-3 d-flex flex-column align-items-center justify-content-center" 
-                        style="background-color: #FF8A65; border-radius: 50px; height: 100px; color: white;" onclick="confirmarFraccion(true)">
-                    <span class="fw-bold fs-6">PORCIÓN / TAJADA</span>
-                    <span class="fw-bold fs-5" id="lblPrecioFraccion">S/ 0.00</span>
-                </button>
-
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- Modal Selección Menú -->
 <div class="modal fade" id="modalMenuSeleccion" tabindex="-1" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-md">
@@ -685,14 +781,14 @@
                         <h5 class="fw-bold mb-4" style="color: #0d6efd;"><i class="bi bi-question-circle"></i> ¿Qué desea como acompañamiento?</h5>
                         <div class="d-grid gap-3">
                             <button class="btn btn-white border shadow-sm py-4 px-4 d-flex align-items-center rounded-pill mb-2" onclick="seleccionarOpcion('SOPA', 'SOPA')">
-                                <span class="fs-2 me-4">🥣</span> 
+                                <i class="bi bi-cup-hot fs-2 me-4" aria-hidden="true"></i>
                                 <div class="text-start">
                                     <div class="fs-4 fw-bold text-primary">SOPA</div>
                                     <small class="text-muted text-uppercase">Seleccionar sopa del día</small>
                                 </div>
                             </button>
                             <button class="btn btn-white border shadow-sm py-4 px-4 d-flex align-items-center rounded-pill" onclick="seleccionarOpcion('ENTRADA', 'ENTRADA')">
-                                <span class="fs-2 me-4">🥗</span> 
+                                <i class="bi bi-basket-fill fs-2 me-4" aria-hidden="true"></i>
                                 <div class="text-start">
                                     <div class="fs-4 fw-bold text-primary">ENTRADA</div>
                                     <small class="text-muted text-uppercase">Seleccionar entrada de la casa</small>
@@ -706,7 +802,7 @@
                         <h5 class="fw-bold mb-4" style="color: #2e7d32;" id="dashTitle"><i class="bi bi-list-check"></i> Arme su Menú</h5>
                         <div class="d-grid gap-3">
                             <button class="btn btn-white border shadow-sm py-3 px-4 d-flex align-items-center rounded-pill mb-1" onclick="abrirSopasDashboard()">
-                                <span class="fs-4 me-3">🥣</span> 
+                                <i class="bi bi-cup-hot fs-4 me-3" aria-hidden="true"></i>
                                 <div class="text-start flex-grow-1">
                                     <div class="fw-bold text-primary text-uppercase">Sopa</div>
                                     <small class="text-muted" id="resumenSopa">Sin elegir</small>
@@ -714,14 +810,14 @@
                                 <i class="bi bi-chevron-right text-muted"></i>
                             </button>
                             <button class="btn btn-white border shadow-sm py-3 px-4 d-flex align-items-center rounded-pill mb-1" onclick="seleccionarOpcion('ENTRADA', (seleccionMenu.entrada === 'ENTRADA' ? 'SIN ENTRADA' : 'ENTRADA'))">
-                                <span class="fs-4 me-3">🥗</span> 
+                                <i class="bi bi-basket-fill fs-4 me-3" aria-hidden="true"></i>
                                 <div class="text-start flex-grow-1">
                                     <div class="fw-bold text-primary">ENTRADA</div>
                                     <small class="text-muted" id="resumenEntrada">Ninguno</small>
                                 </div>
                             </button>
                             <button class="btn btn-white border shadow-sm py-3 px-4 d-flex align-items-center rounded-pill mb-1" onclick="mostrarPaso(2)">
-                                <span class="fs-4 me-3">🍛</span> 
+                                <i class="bi bi-egg-fried fs-4 me-3" aria-hidden="true"></i>
                                 <div class="text-start flex-grow-1">
                                     <div class="fw-bold text-primary text-uppercase">Segundos</div>
                                     <small class="text-muted" id="resumenSegundo">Sin elegir</small>
@@ -729,7 +825,7 @@
                                 <i class="bi bi-chevron-right text-muted"></i>
                             </button>
                             <button class="btn btn-white border shadow-sm py-3 px-4 d-flex align-items-center rounded-pill mb-1" id="btnCaterogiaBebida" onclick="mostrarPaso(3)">
-                                <span class="fs-4 me-3">🥤</span> 
+                                <i class="bi bi-cup-straw fs-4 me-3" aria-hidden="true"></i>
                                 <div class="text-start flex-grow-1">
                                     <div class="fw-bold text-primary">BEBIDAS</div>
                                     <small class="text-muted" id="resumenRefresco">Sin elegir</small>
@@ -755,7 +851,7 @@
 
                     <!-- Paso 1.5: Entrada -->
                     <div id="pasoEntrada" class="step-container d-none">
-                        <h5 class="fw-bold mb-4" style="color: #0d6efd;">🥗 Elija la Entrada / Otro</h5>
+                        <h5 class="fw-bold mb-4" style="color: #0d6efd;"><i class="bi bi-basket-fill" aria-hidden="true"></i> Elija la Entrada / Otro</h5>
                         <div class="d-grid gap-2 mb-3">
                             <button class="btn btn-white border shadow-sm w-100 py-3 mb-2 rounded-pill text-start ps-4 fw-bold text-uppercase" style="color: #444;" onclick="seleccionarOpcion('ENTRADA', 'SIN ENTRADA')">
                                 <span class="me-2 fs-5"><i class="bi bi-x-circle text-danger"></i></span> SIN ENTRADA
@@ -781,7 +877,7 @@
 
                     <!-- Paso Desayuno -->
                     <div id="pasoDesayuno" class="step-container d-none">
-                        <h5 class="mb-3 text-center">Opciones de Desayuno 🍳</h5>
+                        <h5 class="mb-3 text-center"><i class="bi bi-cup-hot" aria-hidden="true"></i> Opciones de Desayuno</h5>
                         <div class="d-grid gap-2" id="gridDesayunos"></div>
                     </div>
                 </div>
@@ -790,9 +886,63 @@
     </div>
 </div>
 
+<!-- Visor posterior a la venta: el usuario decide qué documento imprimir -->
+<div class="modal fade" id="modalComprobanteVenta" tabindex="-1" aria-labelledby="tituloComprobanteVenta" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-comprobante">
+        <div class="modal-content comprobante-modal-content">
+            <header class="comprobante-modal-header">
+                <div class="min-w-0">
+                    <h2 class="comprobante-modal-title" id="tituloComprobanteVenta">Comprobante de venta</h2>
+                    <p class="comprobante-modal-status mb-0" id="estadoComprobanteVenta" aria-live="polite">Preparando comprobante</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </header>
+
+            <div class="comprobante-preview-stage" id="contenedorComprobanteVenta">
+                <div class="comprobante-preview-loading" id="cargandoComprobanteVenta" role="status">
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span>Preparando vista del comprobante...</span>
+                </div>
+                <iframe
+                    class="comprobante-preview-frame d-none"
+                    id="visorComprobanteVenta"
+                    title="Vista previa del comprobante de venta">
+                </iframe>
+                <div class="comprobante-preview-error d-none" id="errorComprobanteVenta" role="alert">
+                    <i class="bi bi-file-earmark-x" aria-hidden="true"></i>
+                    <h3>No se pudo mostrar el comprobante</h3>
+                    <p id="mensajeErrorComprobanteVenta">Revisa el estado de la emisión en Facturación SUNAT.</p>
+                </div>
+            </div>
+
+            <footer class="comprobante-modal-actions">
+                <button type="button" class="btn btn-primary comprobante-action-primary" id="btnImprimirComprobanteVenta" onclick="imprimirComprobanteVentaActual()" disabled>
+                    <i class="bi bi-printer" aria-hidden="true"></i>
+                    <span id="textoBtnImprimirComprobante">Imprimir comprobante</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="btnImprimirComandaVenta" onclick="imprimirComandaVentaActual()">
+                    <i class="bi bi-receipt-cutoff" aria-hidden="true"></i>
+                    <span>Imprimir comanda</span>
+                </button>
+            </footer>
+        </div>
+    </div>
+</div>
+
+<div id="zonaImpresionComanda" class="comanda-print-zone" aria-hidden="true"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="<?= BASE_URL ?>/assets/js/lucide.min.js"></script>
+<script>
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+</script>
+<script src="<?= BASE_URL ?>/assets/js/main.js?v=<?= filemtime(PUBLIC_PATH . '/assets/js/main.js') ?>"></script>
 <script>
     const BASE_URL = '<?= BASE_URL ?>';
+    const POS_CAN_EDIT_PRICE = <?= Session::get('user_role') === 'ADMIN' ? 'true' : 'false' ?>;
+    const POS_CSRF_TOKEN = '<?= Csrf::getToken() ?>';
     const MESA_ID = '<?= $mesa_id ?>';
     // Global Products for JS lookup to avoid HTML Attribute encoding issues
     const POS_PRODUCTS = <?= json_encode($productos, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?: '[]' ?>;
@@ -804,6 +954,14 @@
     const NEXT_CORR_BP01 = '<?= $nextCorrBP01 ?? "00000001" ?>';
     const NEXT_CORR_FP01 = '<?= $nextCorrFP01 ?? "00000001" ?>';
 </script>
+<script src="<?= BASE_URL ?>/assets/js/comanda-print.js?v=<?= filemtime(PUBLIC_PATH . '/assets/js/comanda-print.js') ?>"></script>
 <script src="<?= BASE_URL ?>/assets/js/pos.js?v=<?= microtime(true) ?>"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+    });
+</script>
 </body>
 </html>

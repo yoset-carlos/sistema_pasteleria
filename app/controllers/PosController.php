@@ -1,6 +1,9 @@
 <?php
 // app/controllers/PosController.php
 
+require_once APP_PATH . '/core/SalePricing.php';
+require_once APP_PATH . '/core/Csrf.php';
+
 // ... (código anterior)
 
 class PosController extends Controller {
@@ -87,11 +90,10 @@ class PosController extends Controller {
             try {
                 $json = file_get_contents('php://input');
                 $data = json_decode($json, true);
-
-                error_log("DEBUG VENTA RECIBIDA - correlativo_override: " . (isset($data['correlativo_override']) ? $data['correlativo_override'] : 'NULO/NO RECIBIDO'));
+                Csrf::verifyJson($data);
 
                 // Validaciones básicas
-                if (!$data || empty($data['items'])) {
+                if (!is_array($data) || empty($data['items'])) {
                     $this->json(['success' => false, 'error' => 'Carrito vacío']);
                     return;
                 }
@@ -106,15 +108,45 @@ class PosController extends Controller {
                 
                 // NUEVA LÓGICA: Detectar tipos de negocio en la venta
                 $prodModel = new Producto();
+                $validated = SalePricing::normalize($data, static function (int $id) use ($prodModel) {
+                    return $prodModel->getById($id);
+                }, Session::get('user_role') === 'ADMIN');
+                $data['items'] = $validated['items'];
+                $data['total'] = $validated['total'];
+                $data['pagos'] = $validated['pagos'];
+                if (!is_string($data['cliente'] ?? '') || !is_string($data['cliente_documento'] ?? '')) {
+                    throw new InvalidArgumentException('Datos de cliente inválidos.');
+                }
+                $data['cliente'] = trim($data['cliente'] ?? '');
+                $data['cliente_documento'] = trim($data['cliente_documento'] ?? '');
+                if (mb_strlen($data['cliente']) > 100 || strlen($data['cliente_documento']) > 11) {
+                    throw new InvalidArgumentException('Datos de cliente demasiado largos.');
+                }
+                $data['tipo_comprobante'] = $data['tipo_comprobante'] ?? 'TICKET';
+                if (!in_array($data['tipo_comprobante'], ['TICKET', 'BOLETA', 'FACTURA'], true)) {
+                    throw new InvalidArgumentException('Tipo de comprobante inválido.');
+                }
+                if ($data['tipo_comprobante'] === 'FACTURA' && !preg_match('/^\d{11}$/D', $data['cliente_documento'])) {
+                    throw new InvalidArgumentException('La factura requiere un RUC de 11 dígitos.');
+                }
+                $data['serie'] = $data['tipo_comprobante'] === 'TICKET' ? null
+                    : ($data['serie'] ?? ($data['tipo_comprobante'] === 'FACTURA' ? 'FP01' : 'BP01'));
+                $expectedPrefix = $data['tipo_comprobante'] === 'FACTURA' ? 'F' : 'B';
+                if ($data['serie'] !== null && (!is_string($data['serie'])
+                    || !preg_match('/^' . $expectedPrefix . '[A-Z0-9]{3}$/D', $data['serie']))) {
+                    throw new InvalidArgumentException('Serie de comprobante inválida.');
+                }
                 $tieneRestaurante = false;
                 $tienePasteleria = false;
+                $quantities = [];
                 
                 foreach($data['items'] as $item) {
                     // Validación de Stock
                     $prod = $prodModel->getById($item['id']);
+                    $quantities[$item['id']] = ($quantities[$item['id']] ?? 0) + $item['cantidad'];
                     if ($prod && $prod->control_stock === 'MANUAL') {
                         $stockActual = $prodModel->getStock($item['id']);
-                        if ($stockActual < $item['cantidad']) {
+                        if ($stockActual < $quantities[$item['id']]) {
                             $this->json(['success' => false, 'error' => "Stock insuficiente para: {$prod->nombre}. Disponible: {$stockActual}"]);
                             return;
                         }
@@ -141,8 +173,11 @@ class PosController extends Controller {
                 error_log("DEBUG VENTA - esMixto: " . ($esMixto ? 'SI' : 'NO'));
                 
                 // Verificar sesiones de caja según lo que se está vendiendo
-                $sesionRestaurante = $tieneRestaurante ? $cajaModel->getSesionAbierta($userId, 1) : null;
-                $sesionPasteleria = $tienePasteleria ? $cajaModel->getSesionAbierta($userId, 2) : null;
+                // La venta utiliza la sesión abierta de la caja correspondiente,
+                // aunque el turno lo haya iniciado otro usuario. El vendedor se
+                // conserva por separado en ventas.usuario_id para la auditoría.
+                $sesionRestaurante = $tieneRestaurante ? $cajaModel->getSesionAbiertaEnCaja(1) : null;
+                $sesionPasteleria = $tienePasteleria ? $cajaModel->getSesionAbiertaEnCaja(2) : null;
                 
                 // DEBUG: Log sesiones
                 error_log("DEBUG VENTA - sesionRestaurante: " . ($sesionRestaurante ? 'ABIERTA (ID: ' . $sesionRestaurante->id . ')' : 'CERRADA'));
@@ -196,8 +231,7 @@ class PosController extends Controller {
                         'total' => $data['total'],
                         'items' => $data['items'],
                         'metodo_pago' => $data['metodo_pago'] ?? 'MIXTO',
-                        'pagos' => $data['pagos'] ?? [],
-                        'correlativo_override' => $data['correlativo'] ?? ($data['correlativo_override'] ?? null)
+                        'pagos' => $data['pagos'] ?? []
                     ];
                     
                     try {
@@ -217,10 +251,12 @@ class PosController extends Controller {
                     } catch (Throwable $e) {
                         if ($db->inTransaction()) { $db->rollBack(); }
                         error_log("Error en venta mixta: " . $e->getMessage());
-                        $this->json(['success' => false, 'error' => 'Error al procesar venta mixta: ' . $e->getMessage()]);
+                        $this->json(['success' => false, 'error' => 'No se pudo procesar la venta mixta.']);
                         return;
                     }
-                    
+
+                    // La venta mixta también debe emitir el comprobante electrónico.
+                    $this->emitirComprobanteSunat($resultado, $data, $ventaModel);
                     $this->json($resultado);
                     return;
                 }
@@ -245,122 +281,12 @@ class PosController extends Controller {
                     'total' => $data['total'],
                     'items' => $data['items'],
                     'metodo_pago' => $data['metodo_pago'] ?? 'MIXTO',
-                    'pagos' => $data['pagos'] ?? [],
-                    'correlativo_override' => $data['correlativo'] ?? ($data['correlativo_override'] ?? null)
+                    'pagos' => $data['pagos'] ?? []
                 ];
 
                 $resultado = $ventaModel->registrar($ventaData);
                 
-                // --- INTEGRACIÓN SUNAT (INICIO) ---
-                if ($resultado['success'] && isset($resultado['venta_id'])) {
-                    try {
-                        $tipoComprobante = $data['tipo_comprobante'] ?? 'BOLETA';
-                        
-                        if ($tipoComprobante === 'BOLETA' || $tipoComprobante === 'FACTURA') {
-                            require_once APP_PATH . '/core/SunatService.php';
-                            $sunatService = new SunatService();
-                            
-                            $ventaFull = $ventaModel->getById($resultado['venta_id']);
-                            $detallesFull = $ventaModel->getDetalles($resultado['venta_id']);
-
-                            $serieSunat = $data['serie'] ?? (($tipoComprobante === 'FACTURA') ? 'FP01' : 'BP01');
-                            $sunatData = [
-                                "company_id"      => defined('SUNAT_COMPANY_ID') ? SUNAT_COMPANY_ID : 1,
-                                "branch_id"       => 1,
-                                "serie"           => $serieSunat,
-                                "fecha_emision"   => date('Y-m-d'),
-                                "metodo_envio"    => "individual",
-                                "tipo_moneda"     => "PEN",
-                                "forma_pago_tipo" => "Contado",
-                                "cliente"         => [
-                                    "tipo_doc"     => ($tipoComprobante === 'FACTURA') ? '6' : '1',
-                                    "num_doc"      => !empty($data['cliente_documento']) ? $data['cliente_documento'] : '99999999',
-                                    "razon_social" => !empty($data['cliente']) ? $data['cliente'] : 'CLIENTE GENERICO',
-                                    "direccion"    => $data['cliente_direccion'] ?? '-'
-                                ],
-                                "items" => []
-                            ];
-
-                            foreach ($detallesFull as $det) {
-                                $sunatData['items'][] = [
-                                    "codigo"          => "PROD-" . $det->producto_id,
-                                    "descripcion"     => $det->nombre,
-                                    "unidad"          => "NIU",
-                                    "cantidad"        => (float)$det->cantidad,
-                                    "precio_unitario" => (float)$det->precio_unitario,
-                                    "porcentaje_igv"  => 18,
-                                    "tip_afe_igv"     => "10"
-                                ];
-                            }
-
-                            // ENVIAR A SUNAT (crea documento + send-sunat automáticamente)
-                            $tipoCodigo = ($tipoComprobante === 'FACTURA') ? '01' : '03';
-                            $sunatResponse = $sunatService->enviarComprobante($sunatData, $tipoCodigo);
-
-                            // Determinar estado según respuesta
-                            $estadoSunat  = 'ERROR';
-                            $mensajeSunat = 'Error desconocido';
-                            $externalId   = $sunatResponse['sunat_external_id'] ?? null;
-
-                            if (!empty($sunatResponse['sunat_aceptado'])) {
-                                $estadoSunat  = 'ACEPTADO';
-                                $mensajeSunat = $sunatResponse['message'] ?? 'Aceptado por SUNAT';
-                            } elseif (!empty($sunatResponse['doc_creado'])) {
-                                // Crear el documento no equivale a que SUNAT lo haya aceptado.
-                                // La API puede dejarlo pendiente o encolado para procesamiento asíncrono.
-                                $estadoApi = strtoupper((string)($sunatResponse['sunat_estado'] ?? 'PENDIENTE'));
-                                $estadoSunat = in_array($estadoApi, ['PENDIENTE', 'ENVIADO', 'EN_COLA', 'PROCESANDO', 'RECHAZADO'], true)
-                                    ? $estadoApi
-                                    : 'PENDIENTE';
-                                $mensajeSunat = $sunatResponse['message'] ?? 'Comprobante registrado para envío a SUNAT';
-                            } else {
-                                $mensajeSunat = $sunatResponse['message'] ?? ($sunatResponse['error'] ?? 'Error de conexión');
-                                if (!empty($sunatResponse['errors'])) {
-                                    if (is_array($sunatResponse['errors'])) {
-                                        $detailedErrors = [];
-                                        foreach ($sunatResponse['errors'] as $field => $messages) {
-                                            $fieldLabel = is_numeric($field) ? '' : ($field . ': ');
-                                            if (is_array($messages)) {
-                                                $detailedErrors[] = $fieldLabel . implode(', ', $messages);
-                                            } else {
-                                                $detailedErrors[] = $fieldLabel . $messages;
-                                            }
-                                        }
-                                        $mensajeSunat .= ' (Detalles: ' . implode(' | ', $detailedErrors) . ')';
-                                    } elseif (is_string($sunatResponse['errors'])) {
-                                        $mensajeSunat .= ' (Detalles: ' . $sunatResponse['errors'] . ')';
-                                    }
-                                }
-                            }
-
-                            // Actualizar estado en BD (estado + ID externo)
-                            $ventaModel->actualizarSunat($resultado['venta_id'], $estadoSunat, $mensajeSunat);
-                            if ($externalId) {
-                                // Guardar el ID tipeado del documento en la API (01_ID o 03_ID)
-                                $externalIdTyped = $tipoCodigo . '_' . $externalId;
-                                $db = Database::getInstance();
-                                $db->prepare("UPDATE ventas SET sunat_external_id = ? WHERE id = ?")
-                                   ->execute([$externalIdTyped, $resultado['venta_id']]);
-                            }
-
-                            $resource = ($tipoCodigo === '01') ? 'invoices' : 'boletas';
-                            $baseDocUrl = rtrim(SUNAT_API_URL, '/') . '/v1/' . $resource . '/' . $externalId;
-
-                            $resultado['sunat'] = [
-                                'estado'      => $estadoSunat,
-                                'mensaje'     => $mensajeSunat,
-                                'external_id' => $externalId,
-                                'pdf_url'     => $externalId ? $baseDocUrl . '/download-pdf?format=80mm' : null,
-                                'xml_url'     => $externalId ? $baseDocUrl . '/download-xml' : null,
-                                'cdr_url'     => $externalId ? $baseDocUrl . '/download-cdr' : null,
-                            ];
-                        }
-                    } catch (\Exception $e) {
-                        error_log("Error Sunat: " . $e->getMessage());
-                    }
-                }
-                // --- INTEGRACIÓN SUNAT (FIN) ---
-
+                $this->emitirComprobanteSunat($resultado, $data, $ventaModel);
 
                 // LÓGICA DE COBRO PRE-PAGO (MESA)
                 if($resultado['success'] && !empty($data['mesa_id']) && !empty($data['es_prepago'])) {
@@ -425,9 +351,18 @@ class PosController extends Controller {
                 $this->json($resultado);
             } catch (Throwable $e) {
                 error_log("FATAL ERROR en procesar_venta: " . $e->getMessage() . " en " . $e->getFile() . ":" . $e->getLine());
-                $this->json(['success' => false, 'error' => 'Error interno del servidor: ' . $e->getMessage()]);
+                $this->json(['success' => false, 'error' => $e instanceof InvalidArgumentException ? $e->getMessage() : 'No se pudo procesar la venta.']);
             }
         }
+    }
+
+    /**
+     * Emite el comprobante para ventas simples y mixtas y conserva el resultado
+     * fiscal junto a la venta aunque la API externa devuelva un error.
+     */
+    private function emitirComprobanteSunat(array &$resultado, array $data, Venta $ventaModel) {
+        require_once APP_PATH . '/Services/FacturacionService.php';
+        (new FacturacionService())->emitirComprobanteSunat($resultado, $data, $ventaModel);
     }
 
     // GUARDAR PEDIDO TEMPORAL (MESA OCUPADA)
@@ -435,15 +370,30 @@ class PosController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $json = file_get_contents('php://input');
             $data = json_decode($json, true);
+            Csrf::verifyJson($data);
 
-            if (empty($data['mesa_id']) || empty($data['items'])) {
+            if (!is_array($data) || !ctype_digit((string)($data['mesa_id'] ?? '')) || empty($data['items'])) {
                 $this->json(['success' => false, 'error' => 'Datos incompletos']);
                 return;
             }
             
             require_once APP_PATH . '/models/Mesa.php';
+            require_once APP_PATH . '/models/Producto.php';
 
             $mesaModel = new Mesa();
+            if (!$mesaModel->getById((int)$data['mesa_id'])) {
+                $this->json(['success' => false, 'error' => 'Mesa no encontrada']);
+                return;
+            }
+            try {
+                $productModel = new Producto();
+                $validated = SalePricing::normalize($data + ['metodo_pago' => 'EFECTIVO'],
+                    static fn(int $id) => $productModel->getById($id), Session::get('user_role') === 'ADMIN');
+                $data['items'] = $validated['items'];
+            } catch (InvalidArgumentException $e) {
+                $this->json(['success' => false, 'error' => $e->getMessage()]);
+                return;
+            }
             $pedido = $mesaModel->getPedidoActivo($data['mesa_id']);
             $pedidoId = $pedido ? $pedido->id : $mesaModel->iniciarPedido($data['mesa_id'], Session::get('user_id'));
             
@@ -459,7 +409,25 @@ class PosController extends Controller {
         $id = $ventaModel->getLastByUsuario(Session::get('user_id'));
         
         if ($id) {
-            $this->json(['success' => true, 'id' => $id]);
+            $venta = $ventaModel->getById($id);
+            $externalId = null;
+
+            if ($venta && !empty($venta->sunat_external_id)) {
+                $partes = explode('_', (string)$venta->sunat_external_id, 2);
+                $externalId = count($partes) === 2 ? $partes[1] : null;
+            }
+
+            $this->json([
+                'success' => true,
+                'id' => (int)$id,
+                'venta_id' => (int)$id,
+                'tipo_comprobante' => $venta->tipo_comprobante ?? 'TICKET',
+                'sunat' => [
+                    'estado' => $venta->sunat_estado ?? null,
+                    'mensaje' => $venta->sunat_mensaje ?? null,
+                    'external_id' => $externalId,
+                ],
+            ]);
         } else {
             $this->json(['success' => false, 'error' => 'No hay ventas recientes']);
         }

@@ -130,6 +130,8 @@ class UpdateGreCredentialsRequest extends FormRequest
             // Validar que las credenciales de beta no se usen en producción
             if ($this->input('modo') === 'produccion') {
                 $defaultBetaCredentials = [
+                    'test-85e5b0ae-255c-4891-a595-0b98c65c9854',
+                    'test-Hty/M6QshYvPgItX2P0+Kw==',
                     '20161515648',
                     'MODDATOS'
                 ];

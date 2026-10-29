@@ -1,7 +1,8 @@
 <?php require_once APP_PATH . '/views/layouts/header.php'; ?>
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/comanda.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/comanda.css') ?>">
 <!-- Cargar Chart.js desde CDN -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 
 <style>
 @media print {
@@ -29,12 +30,18 @@
 /* Estilos extra para UX */
 .btn-danger { transition: transform 0.2s; }
 .btn-danger:active { transform: scale(0.95); }
+.reporte-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--myn-border); border-radius: 14px; background: var(--myn-surface); overflow: hidden; }
+.reporte-resumen > div { padding: 1rem 1.2rem; border-right: 1px solid var(--myn-border); }
+.reporte-resumen > div:last-child { border-right: 0; }
+.reporte-resumen span, .reporte-resumen small { display: block; color: var(--myn-muted); }
+.reporte-resumen strong { display: block; font-size: 1.35rem; color: var(--myn-ink); }
+@media (max-width: 700px) { .reporte-resumen { grid-template-columns: 1fr; } .reporte-resumen > div { border-right: 0; border-bottom: 1px solid var(--myn-border); } .reporte-resumen > div:last-child { border-bottom: 0; } }
 </style>
 
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4 no-print">
         <h2><i class="bi bi-bar-chart-line"></i> Reportes y Estadísticas</h2>
-        <button class="btn btn-danger btn-lg shadow-sm" onclick="window.print()" id="btnImprimirReporte">
+        <button class="btn btn-primary btn-lg shadow-sm" onclick="window.print()" id="btnImprimirReporte">
             <i class="bi bi-printer-fill"></i> Imprimir Reporte Detallado
         </button>
     </div>
@@ -63,7 +70,7 @@
                     <select name="caja_id" class="form-select">
                         <option value="">Todas</option>
                         <?php foreach($cajas as $c): ?>
-                            <option value="<?= $c->id ?>" <?= ($caja_selected == $c->id) ? 'selected' : '' ?>><?= $c->nombre ?></option>
+                            <option value="<?= (int)$c->id ?>" <?= ($caja_selected == $c->id) ? 'selected' : '' ?>><?= htmlspecialchars((string)$c->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -79,6 +86,7 @@
                         <button type="button" class="btn btn-outline-secondary" onclick="setRango('trimestre')">Trimestre</button>
                     </div>
                 </div>
+                <div class="col-12"><small class="text-muted">Los siguientes filtros se aplican solo a los movimientos de inventario.</small></div>
                 <!-- Filtros específicos de Inventario -->
                 <div class="col-md-3">
                     <label class="form-label">Negocio</label>
@@ -93,7 +101,7 @@
                     <select name="categoria_id" class="form-select">
                         <option value="">Todas</option>
                         <?php foreach($categorias as $cat): ?>
-                            <option value="<?= $cat->id ?>" <?= ($categoria_id == $cat->id) ? 'selected' : '' ?>><?= $cat->nombre ?></option>
+                            <option value="<?= (int)$cat->id ?>" <?= ($categoria_id == $cat->id) ? 'selected' : '' ?>><?= htmlspecialchars((string)$cat->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -102,7 +110,7 @@
                     <select name="producto_id" class="form-select">
                         <option value="">Todos</option>
                         <?php foreach($productos as $p): ?>
-                            <option value="<?= $p->id ?>" <?= ($producto_id == $p->id) ? 'selected' : '' ?>><?= $p->nombre ?></option>
+                            <option value="<?= (int)$p->id ?>" <?= ($producto_id == $p->id) ? 'selected' : '' ?>><?= htmlspecialchars((string)$p->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -118,12 +126,22 @@
         </div>
     </div>
 
+    <?php $totalVentasResumen = $resumen_origen['POS']['total'] + $resumen_origen['EXTERNA']['total']; ?>
+    <section class="mb-4 no-print" aria-label="Resumen de ventas del periodo">
+        <div class="reporte-resumen">
+            <div><span>Ventas del periodo</span><strong>S/ <?= number_format($totalVentasResumen, 2) ?></strong><small>Ventas registradas como pagadas</small></div>
+            <div><span>Ventas del POS</span><strong>S/ <?= number_format($resumen_origen['POS']['total'], 2) ?></strong><small><?= $resumen_origen['POS']['cantidad'] ?> ventas</small></div>
+            <div><span>Emitido fuera de caja</span><strong>S/ <?= number_format($resumen_origen['EXTERNA']['total'], 2) ?></strong><small><?= $resumen_origen['EXTERNA']['cantidad'] ?> ventas</small></div>
+        </div>
+        <p class="small text-muted mt-2 mb-0"><?= $caja_selected ? 'Al seleccionar una caja se muestran sus ventas; las emisiones fuera de caja no pertenecen a ella.' : 'El total incluye las emisiones fuera de caja. No representa el efectivo a rendir; consulta Caja y turnos para la rendición.' ?></p>
+    </section>
+
     <!-- Gráficos -->
     <div class="row mb-4 no-print">
         <!-- Ventas por Día -->
         <div class="col-md-8">
             <div class="card shadow-sm h-100">
-                <div class="card-header bg-white fw-bold">Ventas Diarias (S/)</div>
+                <div class="card-header bg-white fw-bold">Ventas diarias (S/) <small class="text-muted fw-normal"><?= $caja_selected ? '· caja seleccionada' : '· incluye emisiones fuera de caja' ?></small></div>
                 <div class="card-body">
                     <canvas id="chartVentas"></canvas>
                 </div>
@@ -176,7 +194,7 @@
                             <thead class="table-light">
                                 <tr>
                                     <th>Fecha/Hora</th>
-                                    <th>Ticket</th>
+                                    <th>Comprobante</th>
                                     <th>Cliente</th>
                                     <th>Vendedor</th>
                                     <th class="text-end">Total</th>
@@ -191,23 +209,26 @@
                                 ?>
                                     <tr>
                                         <td><?= date('d/m/Y H:i', strtotime($v->fecha_emision)) ?></td>
-                                        <td><?= $v->tipo_comprobante ?> - <?= $v->correlativo ?></td>
-                                        <td><?= $v->cliente_nombre ?></td>
-                                        <td><?= $v->vendedor ?></td>
+                                        <td><?= htmlspecialchars((string)$v->tipo_comprobante) ?> - <?= htmlspecialchars((string)$v->correlativo) ?><?php if (($v->origen ?? 'POS') === 'EXTERNA'): ?><span class="badge bg-info text-dark ms-1">Fuera de caja</span><?php endif; ?><?php if (!empty($v->sunat_estado) && $v->tipo_comprobante !== 'TICKET'): ?><span class="badge bg-secondary ms-1"><?= htmlspecialchars((string)$v->sunat_estado) ?></span><?php endif; ?></td>
+                                        <td><?= htmlspecialchars((string)$v->cliente_nombre) ?></td>
+                                        <td><?= htmlspecialchars((string)$v->vendedor) ?></td>
                                         <td class="text-end">S/ <?= number_format($v->total, 2) ?></td>
                                          <td class="text-center no-print">
                                             <button class="btn btn-sm btn-outline-info" onclick="verDetalleTicket(<?= $v->id ?>, '<?= $v->tipo_comprobante ?> - <?= $v->correlativo ?>')" title="Ver Detalle">
                                                 <i class="bi bi-eye"></i>
                                             </button>
-                                            <button class="btn btn-sm btn-outline-dark ms-1" onclick="window.open('<?= BASE_URL ?>/ticket/comanda_venta/<?= $v->id ?>', '_blank', 'width=400,height=600')" title="Imprimir">
+                                            <button class="btn btn-sm btn-outline-dark ms-1" onclick="imprimirComandaEnPagina('<?= BASE_URL ?>/ticket/comanda_venta/<?= $v->id ?>').catch(() => {})" title="Imprimir">
                                                 <i class="bi bi-printer"></i>
                                             </button>
-                                            <button class="btn btn-sm btn-outline-warning ms-1" onclick="reajustarVenta(<?= $v->id ?>)" title="Anular y Corregir en POS">
-                                                <i class="bi bi-arrow-counterclockwise"></i>
-                                            </button>
+                                            <?php if ($v->tipo_comprobante === 'TICKET' && ($v->origen ?? 'POS') === 'POS'): ?>
+                                                <button class="btn btn-sm btn-outline-warning ms-1" onclick="reajustarVenta(<?= (int)$v->id ?>)" title="Anular y corregir en POS"><i class="bi bi-arrow-counterclockwise"></i></button>
+                                            <?php elseif (Auth::hasPermission('facturacion.anular')): ?>
+                                                <a class="btn btn-sm btn-outline-warning ms-1" href="<?= BASE_URL ?>/facturacion?buscar=<?= rawurlencode((string)$v->correlativo) ?>" title="Gestionar comprobante en Facturación"><i class="bi bi-receipt"></i></a>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
+                                <?php if (empty($detalle)): ?><tr><td colspan="6" class="text-center py-4">No hay ventas para los filtros seleccionados.</td></tr><?php endif; ?>
                             </tbody>
                             <tfoot class="table-dark">
                                 <tr>
@@ -240,8 +261,8 @@
                                     <?php $rank = 1; foreach($productos_vendidos as $p): ?>
                                     <tr <?= ($rank <= 3) ? 'class="table-warning"' : '' ?>>
                                         <td class="fw-bold"><?= $rank++ ?>°</td>
-                                        <td><?= $p->nombre ?></td>
-                                        <td><span class="badge bg-secondary"><?= $p->categoria ?></span></td>
+                                        <td><?= htmlspecialchars((string)$p->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                        <td><span class="badge bg-secondary"><?= htmlspecialchars((string)$p->categoria, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span></td>
                                         <td class="text-center fw-bold"><?= $p->cantidad ?></td>
                                         <td class="text-end">S/ <?= number_format($p->total, 2) ?></td>
                                     </tr>
@@ -278,8 +299,8 @@
                                     <?php foreach($movimientos_inventario as $m): ?>
                                     <tr>
                                         <td class="text-nowrap small"><?= date('d/m/Y H:i', strtotime($m->fecha)) ?></td>
-                                        <td class="fw-bold"><?= $m->producto_nombre ?></td>
-                                        <td><span class="badge bg-secondary"><?= $m->categoria_nombre ?></span></td>
+                                        <td class="fw-bold"><?= htmlspecialchars((string)$m->producto_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                        <td><span class="badge bg-secondary"><?= htmlspecialchars((string)$m->categoria_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span></td>
                                         <td><span class="badge bg-<?= $m->tipo_negocio === 'RESTAURANTE' ? 'primary' : 'success' ?>"><?= $m->tipo_negocio ?></span></td>
                                         <td>
                                             <?php if($m->tipo_movimiento === 'ENTRADA'): ?>
@@ -291,8 +312,8 @@
                                         <td class="text-center fw-bold"><?= (float)$m->cantidad ?></td>
                                         <td class="text-center"><?= (float)$m->stock_anterior ?></td>
                                         <td class="text-center fw-bold"><?= (float)$m->stock_nuevo ?></td>
-                                        <td class="small"><?= $m->usuario_nombre ?></td>
-                                        <td class="small"><?= $m->caja_nombre ?? '-' ?></td>
+                                        <td class="small"><?= htmlspecialchars((string)$m->usuario_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                        <td class="small"><?= htmlspecialchars((string)($m->caja_nombre ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                                         <td class="small text-muted">
                                             <span class="fw-bold text-uppercase"><?= $m->concepto ?></span>
                                             <?php if($m->motivo): ?> — <?= htmlspecialchars($m->motivo) ?><?php endif; ?>
@@ -324,8 +345,8 @@
                             <tbody>
                                 <?php foreach($todos_productos as $tp): ?>
                                     <tr class="<?= $tp->stock_actual <= $tp->stock_minimo ? 'table-danger' : '' ?>">
-                                        <td><?= $tp->nombre ?></td>
-                                        <td><?= $tp->categoria_nombre ?></td>
+                                        <td><?= htmlspecialchars((string)$tp->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                        <td><?= htmlspecialchars((string)$tp->categoria_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                                         <td class="text-end fw-bold"><?= number_format($tp->precio_venta, 2) ?></td>
                                         <td class="text-center fw-bold fs-5">
                                             <?= floatval($tp->stock_actual) ?>
@@ -354,6 +375,8 @@
             <div class="text-center mb-4">
                 <h2 class="fw-bold">REPORTE DETALLADO DE VENTAS</h2>
                 <p class="mb-0">Rango: <?= date('d/m/Y', strtotime($desde)) ?> hasta <?= date('d/m/Y', strtotime($hasta)) ?></p>
+                <p class="mb-0"><?= $caja_selected ? 'Ventas de la caja seleccionada; no incluye emisiones fuera de caja.' : 'Incluye ventas del POS y emisiones fuera de caja.' ?></p>
+                <p class="mb-0">POS: S/ <?= number_format($resumen_origen['POS']['total'], 2) ?> | Fuera de caja: S/ <?= number_format($resumen_origen['EXTERNA']['total'], 2) ?> | Total de ventas: S/ <?= number_format($totalVentasResumen, 2) ?></p>
                 <hr>
             </div>
 
@@ -383,18 +406,18 @@
                             ?>
                                 <tr class="table-light">
                                     <td colspan="5" class="fw-bold pt-3 pb-2">
-                                        <i class="bi bi-receipt"></i> <?= $item->tipo_comprobante ?> - <?= $item->correlativo ?> 
+                                        <i class="bi bi-receipt"></i> <?= htmlspecialchars((string)$item->tipo_comprobante, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> - <?= htmlspecialchars((string)$item->correlativo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> 
                                         | <?= date('d/m/Y H:i', strtotime($item->fecha_emision)) ?>
                                     </td>
                                 </tr>
                             <?php endif; ?>
                             <tr>
-                                <td class="text-muted small"><?= $item->correlativo ?></td>
+                                <td class="text-muted small"><?= htmlspecialchars((string)$item->correlativo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                                 <td>
-                                    <?= $item->producto_nombre ?? 'Producto no encontrado' ?>
+                                    <?= htmlspecialchars((string)($item->producto_nombre ?? 'Producto no encontrado'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                                     <?php if($item->notas): ?>
                                         <div class="fw-bold text-dark mt-1" style="font-size: 0.85rem; text-transform: uppercase;">
-                                            <?= $item->notas ?>
+                                            <?= htmlspecialchars((string)$item->notas, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                                         </div>
                                     <?php endif; ?>
                                 </td>
@@ -457,8 +480,8 @@
                             <?php $rank = 1; foreach($rankingRestGeneral as $p): ?>
                             <tr>
                                 <td class="fw-bold"><?= $rank++ ?></td>
-                                <td class="fw-bold"><?= $p->nombre ?></td>
-                                <td><?= $p->categoria ?></td>
+                                <td class="fw-bold"><?= htmlspecialchars((string)$p->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                <td><?= htmlspecialchars((string)$p->categoria, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                                 <td class="text-center fw-bold"><?= $p->cantidad ?></td>
                                 <td class="text-end fw-bold">S/ <?= number_format($p->total, 2) ?></td>
                             </tr>
@@ -631,8 +654,8 @@
                         <?php $rank = 1; foreach($rankingPast as $p): ?>
                         <tr>
                             <td class="fw-bold"><?= $rank++ ?></td>
-                            <td class="fw-bold"><?= $p->nombre ?></td>
-                            <td><?= $p->categoria ?></td>
+                            <td class="fw-bold"><?= htmlspecialchars((string)$p->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                            <td><?= htmlspecialchars((string)$p->categoria, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                             <td class="text-center fw-bold"><?= $p->cantidad ?></td>
                             <td class="text-end fw-bold">S/ <?= number_format($p->total, 2) ?></td>
                         </tr>
@@ -681,16 +704,16 @@
                             <?php foreach($movimientos_inventario as $m): ?>
                             <tr>
                                 <td><?= date('d/m H:i', strtotime($m->fecha)) ?></td>
-                                <td><?= $m->producto_nombre ?></td>
-                                <td><?= $m->categoria_nombre ?></td>
+                                <td><?= htmlspecialchars((string)$m->producto_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                <td><?= htmlspecialchars((string)$m->categoria_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                                 <td><?= $m->tipo_negocio ?></td>
                                 <td><?= $m->tipo_movimiento ?></td>
                                 <td class="text-center"><?= (float)$m->cantidad ?></td>
                                 <td class="text-center"><?= (float)$m->stock_anterior ?></td>
                                 <td class="text-center"><?= (float)$m->stock_nuevo ?></td>
-                                <td><?= $m->usuario_nombre ?></td>
-                                <td><?= $m->caja_nombre ?? '-' ?></td>
-                                <td class="text-uppercase"><?= $m->concepto ?><?= $m->motivo ? ': ' . $m->motivo : '' ?></td>
+                                <td><?= htmlspecialchars((string)$m->usuario_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                <td><?= htmlspecialchars((string)($m->caja_nombre ?? '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                <td class="text-uppercase"><?= htmlspecialchars((string)($m->concepto . ($m->motivo ? ': ' . $m->motivo : '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                             </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>
@@ -734,6 +757,7 @@
 
 
 <script>
+const escapeReporteHtml = value => String(value).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
 function reajustarVenta(id) {
     if(!confirm('¿Desea ANULAR esta venta y cargar los productos al POS para corregirla?\n\nEsta acción devolverá el stock y anulará el ingreso en caja.')) return;
 
@@ -751,7 +775,7 @@ function reajustarVenta(id) {
             fetch('<?= BASE_URL ?>/reportes/anular', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({id: id})
+                body: JSON.stringify({id: id, csrf_token: '<?= Csrf::getToken() ?>'})
             })
             .then(r => {
                 if (!r.ok) throw new Error('Error de servidor (' + r.status + ')');
@@ -801,60 +825,66 @@ window.addEventListener('load', function() {
     // Preparar datos PHP para JS (inyectados por PHP)
     const ventasData = <?= json_encode($ventas_dia) ?>;
     const topData = <?= json_encode($top_prod) ?>;
+    const reportCharts = [];
+    const chartPalette = () => document.documentElement.dataset.theme === 'dark'
+        ? { text: '#b8c5d1', grid: '#26313d' }
+        : { text: '#52636d', grid: '#e3e9ed' };
+    Chart.defaults.color = chartPalette().text;
+    Chart.defaults.borderColor = chartPalette().grid;
 
     // 1. Gráfico de Ventas
     const canvasVentas = document.getElementById('chartVentas');
     if (canvasVentas) {
         const ctxVentas = canvasVentas.getContext('2d');
-        new Chart(ctxVentas, {
+        reportCharts.push(new Chart(ctxVentas, {
             type: 'bar',
             data: {
                 labels: ventasData.map(item => item.fecha),
                 datasets: [{
                     label: 'Total Vendido (S/)',
                     data: ventasData.map(item => item.total),
-                    backgroundColor: 'rgba(54, 162, 235, 0.6)',
-                    borderColor: 'rgba(54, 162, 235, 1)',
+                    backgroundColor: 'rgba(244, 140, 6, 0.75)',
+                    borderColor: '#f48c06',
                     borderWidth: 1
                 }]
             },
             options: {
                 responsive: true,
-                scales: { y: { beginAtZero: true } },
+                scales: { y: { beginAtZero: true, ticks: { color: chartPalette().text }, grid: { color: chartPalette().grid } }, x: { ticks: { color: chartPalette().text }, grid: { color: chartPalette().grid } } },
                 plugins: {
                     datalabels: {
                         display: true,
                         anchor: 'end',
                         align: 'top',
-                        color: '#444',
+                        color: chartPalette().text,
                         font: { weight: 'bold' },
                         formatter: (value) => 'S/ ' + parseFloat(value).toFixed(2)
                     }
                 }
             }
-        });
+        }));
     }
 
     // 2. Gráfico Top Productos
     const canvasTop = document.getElementById('chartTop');
     if (canvasTop) {
         const ctxTop = canvasTop.getContext('2d');
-        new Chart(ctxTop, {
+        reportCharts.push(new Chart(ctxTop, {
             type: 'doughnut',
             data: {
                 labels: topData.map(item => item.nombre),
                 datasets: [{
                     data: topData.map(item => item.cantidad),
                     backgroundColor: [
-                        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
-                        '#C9CBCF', '#FF9F40', '#FFCD56', '#4BC0C0', '#36A2EB'
+                        '#f48c06', '#3987e5', '#19a976', '#9085e9', '#d55181',
+                        '#ffc359', '#58b1c9', '#b574f4', '#ef8976', '#88b1cc'
                     ]
                 }]
             },
             options: {
                 responsive: true,
                 plugins: { 
-                    legend: { position: 'bottom' },
+                    legend: { position: 'bottom', labels: { color: chartPalette().text } },
                     datalabels: {
                         color: '#fff',
                         font: { weight: 'bold', size: 12 },
@@ -869,8 +899,24 @@ window.addEventListener('load', function() {
                     }
                 }
             }
-        });
+        }));
     }
+    window.addEventListener('sistemap:themechange', () => {
+        const palette = chartPalette();
+        Chart.defaults.color = palette.text;
+        Chart.defaults.borderColor = palette.grid;
+        reportCharts.forEach((chart) => {
+            if (chart.options.scales) {
+                Object.values(chart.options.scales).forEach((axis) => {
+                    axis.ticks.color = palette.text;
+                    axis.grid.color = palette.grid;
+                });
+            }
+            if (chart.options.plugins.legend) chart.options.plugins.legend.labels.color = palette.text;
+            if (chart.options.plugins.datalabels && chart.config.type === 'bar') chart.options.plugins.datalabels.color = palette.text;
+            chart.update();
+        });
+    });
     
     console.log("[Reports Debug] Gráficos renderizados con éxito.");
 });
@@ -893,7 +939,7 @@ function verDetalleTicket(id, nombre) {
                 total += item.precio * item.cantidad;
                 lista.innerHTML += `
                     <tr>
-                        <td class="ps-3">${item.nombre} <br><small class="text-muted">${item.nota || ''}</small></td>
+                         <td class="ps-3">${escapeReporteHtml(item.nombre)} <br><small class="text-muted">${escapeReporteHtml(item.nota || '')}</small></td>
                         <td class="text-center">${item.cantidad}</td>
                         <td class="text-end pe-3">S/ ${(item.precio * item.cantidad).toFixed(2)}</td>
                     </tr>
@@ -974,7 +1020,7 @@ function mostrarToast(mensaje, tipo = 'primary') {
         <div id="${id}" class="toast align-items-center text-white bg-${tipo} border-0" role="alert" aria-live="assertive" aria-atomic="true">
             <div class="d-flex">
                 <div class="toast-body">
-                    <i class="bi bi-info-circle me-2"></i> ${mensaje}
+                    <i class="bi bi-info-circle me-2"></i> ${escapeReporteHtml(mensaje)}
                 </div>
                 <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
             </div>
@@ -989,5 +1035,8 @@ function mostrarToast(mensaje, tipo = 'primary') {
     toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
 }
 </script>
+
+<div id="zonaImpresionComanda" class="comanda-print-zone" aria-hidden="true"></div>
+<script src="<?= BASE_URL ?>/assets/js/comanda-print.js?v=<?= filemtime(PUBLIC_PATH . '/assets/js/comanda-print.js') ?>"></script>
 
 <?php require_once APP_PATH . '/views/layouts/footer.php'; ?>

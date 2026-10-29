@@ -202,7 +202,7 @@ class GreCredentialsController extends Controller
 
             $defaults = [
                 'beta' => [
-                    'client_id' => '',
+                    'client_id' => 'test-85e5b0ae-255c-4891-a595-0b98c65c9854',
                     'client_secret' => '***Kw==', // Ocultar por seguridad
                     'ruc_proveedor' => '20161515648',
                     'usuario_sol' => 'MODDATOS',

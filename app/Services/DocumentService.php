@@ -2716,8 +2716,8 @@ class DocumentService
                 'debug' => true,
                 'cache' => false,
             ])
-            ->setApiCredentials(getenv('GRE_CLIENT_ID') ?: '', getenv('GRE_CLIENT_SECRET') ?: '')
-            ->setClaveSOL(getenv('GRE_RUC') ?: '', getenv('GRE_SOL_USER') ?: '', getenv('GRE_SOL_PASSWORD') ?: '')
+            ->setApiCredentials('test-85e5b0ae-255c-4891-a595-0b98c65c9854', 'test-Hty/M6QshYvPgItX2P0+Kw==')
+            ->setClaveSOL('20161515648', 'MODDATOS', 'MODDATOS')
             ->setCertificate($certificadoContent);
             
             Log::info("Consultando estado en SUNAT...");

@@ -4,9 +4,21 @@ let carrito = [];
 let productos = [];
 let esPrepagoGlobal = false;
 let categoriaActual = 'all';
+let impresionVentaActual = null;
+let comprobanteObjectUrl = null;
+let comprobanteVentaListo = false;
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
+}
 
 // Inicialización
 document.addEventListener('DOMContentLoaded', () => {
+    const modalComprobante = document.getElementById('modalComprobanteVenta');
+    if (modalComprobante) {
+        modalComprobante.addEventListener('hidden.bs.modal', limpiarVisorComprobanteVenta);
+    }
+
     // Verificar si hay carga importada (desde Mesas para cobro parcial)
     const importCart = sessionStorage.getItem('pos_cart_import');
     if (importCart) {
@@ -14,7 +26,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const items = JSON.parse(importCart);
             if (Array.isArray(items) && items.length > 0) {
                 carrito = items;
-                renderizarCarrito();
                 sessionStorage.removeItem('pos_cart_import');
             }
         } catch (e) {
@@ -60,7 +71,204 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+    renderizarCarrito();
 });
+
+function limpiarVisorComprobanteVenta() {
+    const visor = document.getElementById('visorComprobanteVenta');
+    if (visor) {
+        visor.src = 'about:blank';
+        visor.classList.add('d-none');
+    }
+
+    if (comprobanteObjectUrl) {
+        URL.revokeObjectURL(comprobanteObjectUrl);
+        comprobanteObjectUrl = null;
+    }
+
+    comprobanteVentaListo = false;
+    impresionVentaActual = null;
+}
+
+function etiquetaTipoComprobante(tipo) {
+    if (tipo === 'FACTURA') return 'Factura electrónica';
+    if (tipo === 'BOLETA') return 'Boleta electrónica';
+    return 'Ticket de venta';
+}
+
+function prepararEstadoComprobante(tipo, sunat) {
+    if (tipo === 'TICKET') {
+        return { texto: 'Venta completada. Elige qué documento imprimir.', clase: 'is-success' };
+    }
+
+    const estado = sunat ? String(sunat.estado || '').toUpperCase() : '';
+    if (estado === 'ACEPTADO') {
+        return { texto: 'Comprobante aceptado por SUNAT. Elige qué documento imprimir.', clase: 'is-success' };
+    }
+    if (['PENDIENTE', 'ENVIADO', 'EN_COLA', 'PROCESANDO'].includes(estado)) {
+        return { texto: 'Comprobante en proceso de envío a SUNAT.', clase: 'is-warning' };
+    }
+    return {
+        texto: (sunat && sunat.mensaje) ? sunat.mensaje : 'La venta se guardó, pero el comprobante no está disponible.',
+        clase: 'is-error'
+    };
+}
+
+function abrirModalComprobanteVenta(respuesta, tipoComprobante) {
+    const modalEl = document.getElementById('modalComprobanteVenta');
+    const visor = document.getElementById('visorComprobanteVenta');
+    const cargando = document.getElementById('cargandoComprobanteVenta');
+    const error = document.getElementById('errorComprobanteVenta');
+    const mensajeError = document.getElementById('mensajeErrorComprobanteVenta');
+    const btnComprobante = document.getElementById('btnImprimirComprobanteVenta');
+    const titulo = document.getElementById('tituloComprobanteVenta');
+    const estado = document.getElementById('estadoComprobanteVenta');
+    const textoBoton = document.getElementById('textoBtnImprimirComprobante');
+
+    if (!modalEl || !visor || !cargando || !error || !btnComprobante) {
+        alert('La venta se completó, pero no se pudo abrir el visor de impresión.');
+        return;
+    }
+
+    limpiarVisorComprobanteVenta();
+    impresionVentaActual = {
+        ventaId: respuesta.venta_id,
+        tipo: tipoComprobante,
+        urlComanda: BASE_URL + '/ticket/comanda_venta/' + respuesta.venta_id
+    };
+
+    const tipoLabel = etiquetaTipoComprobante(tipoComprobante);
+    const tipoBoton = tipoComprobante === 'FACTURA'
+        ? 'factura'
+        : (tipoComprobante === 'BOLETA' ? 'boleta' : 'ticket');
+    const estadoVista = prepararEstadoComprobante(tipoComprobante, respuesta.sunat);
+    titulo.textContent = tipoLabel;
+    estado.textContent = estadoVista.texto;
+    estado.classList.remove('is-success', 'is-warning', 'is-error');
+    estado.classList.add(estadoVista.clase);
+    textoBoton.textContent = 'Imprimir ' + tipoBoton;
+    btnComprobante.disabled = true;
+    cargando.classList.remove('d-none');
+    error.classList.add('d-none');
+    visor.classList.add('d-none');
+
+    bootstrap.Modal.getOrCreateInstance(modalEl, {
+        backdrop: 'static',
+        keyboard: true
+    }).show();
+
+    let urlComprobante = null;
+    let esperaPdf = false;
+
+    if (tipoComprobante === 'BOLETA' || tipoComprobante === 'FACTURA') {
+        if (respuesta.sunat && respuesta.sunat.external_id) {
+            urlComprobante = BASE_URL + '/ticket/proxy_sunat/' + respuesta.venta_id + '/pdf?format=ticket-80';
+            esperaPdf = true;
+        }
+    } else {
+        urlComprobante = BASE_URL + '/ticket/venta/' + respuesta.venta_id + '?embed=1';
+    }
+
+    if (!urlComprobante) {
+        cargando.classList.add('d-none');
+        error.classList.remove('d-none');
+        mensajeError.textContent = (respuesta.sunat && respuesta.sunat.mensaje)
+            ? respuesta.sunat.mensaje
+            : 'Todavía no existe un PDF para esta venta. Puedes imprimir la comanda y revisar la emisión en Facturación SUNAT.';
+        return;
+    }
+
+    fetch(urlComprobante, {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+        .then(async response => {
+            const contentType = String(response.headers.get('Content-Type') || '').toLowerCase();
+            if (!response.ok) {
+                throw new Error((await response.text()).replace(/<[^>]*>/g, ' ').trim() || 'No se pudo obtener el comprobante.');
+            }
+            if (esperaPdf && !contentType.includes('application/pdf')) {
+                throw new Error((await response.text()).replace(/<[^>]*>/g, ' ').trim() || 'La API no devolvió un PDF válido.');
+            }
+            return response.blob();
+        })
+        .then(blob => {
+            comprobanteObjectUrl = URL.createObjectURL(blob);
+            visor.onload = () => {
+                cargando.classList.add('d-none');
+                visor.classList.remove('d-none');
+                comprobanteVentaListo = true;
+                btnComprobante.disabled = false;
+            };
+            visor.src = comprobanteObjectUrl + (esperaPdf ? '#toolbar=1&navpanes=0&view=FitH' : '');
+        })
+        .catch(err => {
+            console.error('Error al mostrar el comprobante:', err);
+            cargando.classList.add('d-none');
+            visor.classList.add('d-none');
+            error.classList.remove('d-none');
+            mensajeError.textContent = err.message || 'No se pudo mostrar el comprobante. Revisa Facturación SUNAT.';
+        });
+}
+
+function mostrarResultadoVenta(respuesta, tipoComprobante) {
+    const modalPagoEl = document.getElementById('modalPago');
+    const abrirResultado = () => abrirModalComprobanteVenta(respuesta, tipoComprobante);
+
+    if (modalPagoEl && modalPagoEl.classList.contains('show')) {
+        modalPagoEl.addEventListener('hidden.bs.modal', abrirResultado, { once: true });
+        const modalPago = bootstrap.Modal.getInstance(modalPagoEl);
+        if (modalPago) modalPago.hide();
+        return;
+    }
+
+    abrirResultado();
+}
+
+function imprimirComprobanteVentaActual() {
+    const visor = document.getElementById('visorComprobanteVenta');
+    if (!impresionVentaActual || !comprobanteVentaListo || !visor || !visor.contentWindow) {
+        alert('El comprobante todavía no está listo para imprimir.');
+        return;
+    }
+
+    try {
+        visor.contentWindow.focus();
+        visor.contentWindow.print();
+    } catch (error) {
+        console.error('Error al imprimir el comprobante:', error);
+        alert('No se pudo abrir la impresión del comprobante desde el visor.');
+    }
+}
+
+function imprimirComandaVentaActual() {
+    if (!impresionVentaActual) {
+        alert('No se encontró la venta para imprimir su comanda.');
+        return;
+    }
+    imprimirComandaEnPagina(impresionVentaActual.urlComanda).catch(() => {});
+}
+
+function reimprimirUltimo() {
+    fetch(BASE_URL + '/pos/ultimo_ticket', {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+        .then(response => response.json())
+        .then(respuesta => {
+            if (!respuesta.success) {
+                throw new Error(respuesta.error || 'No hay ventas recientes para imprimir.');
+            }
+            mostrarResultadoVenta(
+                respuesta,
+                String(respuesta.tipo_comprobante || 'TICKET').toUpperCase()
+            );
+        })
+        .catch(error => {
+            console.error('Error al recuperar la última venta:', error);
+            alert(error.message || 'No se pudo recuperar la última venta.');
+        });
+}
 
 // --- NUEVAS FUNCIONES SUNAT ---
 function cambiarTipoComprobante() {
@@ -214,47 +422,34 @@ function filtrarProductos(catId) {
 }
 
 function filtrarGeneral() {
-    const busqueda = document.getElementById('txtBuscarProducto').value.toLowerCase();
+    const busqueda = document.getElementById('txtBuscarProducto').value.trim().toLocaleLowerCase();
     const items = document.querySelectorAll('.prod-card-container');
+    let visibles = 0;
 
     items.forEach(item => {
         // Filtro por Categoría
         const cumpleCat = (categoriaActual === 'all' || item.dataset.cat == categoriaActual);
 
         // Filtro por Nombre (Buscador)
-        const nombreProd = item.querySelector('h6').innerText.toLowerCase();
+        const nombreProd = item.querySelector('h6').textContent.toLocaleLowerCase();
         const cumpleBusqueda = nombreProd.includes(busqueda);
 
         if (cumpleCat && cumpleBusqueda) {
             item.style.display = 'block';
+            visibles++;
         } else {
             item.style.display = 'none';
         }
     });
+    const vacio = document.getElementById('productosSinResultados');
+    if (vacio) vacio.hidden = visibles !== 0;
 }
 
 let productoPendiente = null;
-let productoFraccionPendiente = null; // Variable para tortas
 let seleccionMenu = { sopa: null, entrada: null, segundo: null, desayuno: null, refresco: null };
 
 function agregarAlCarrito(producto) {
-    // 1. Fraccionamiento (Tortas)
-    // Detectar si está marcado como fraccionable O si es de categoría Torta explícitamente y tiene precio fracción
-    const esTortaSmart = (producto.categoria_nombre &&
-        producto.categoria_nombre.toUpperCase().includes('TORTA') &&
-        parseFloat(producto.precio_fraccion) > 0);
-
-    if (producto.es_fraccionable == 1 || esTortaSmart) {
-        // Asegurar valores numéricos para evitar NaN
-        producto.precio_venta = parseFloat(producto.precio_venta) || 0;
-        producto.precio_fraccion = parseFloat(producto.precio_fraccion) || 0;
-
-        productoFraccionPendiente = producto;
-        mostrarOpcionFraccion(producto);
-        return;
-    }
-
-    // 2. Verificar si requiere configuración de menú
+    // Verificar si requiere configuración de menú
     let tipoConfig = 'NINGUNO';
     const nombreUpper = (producto.nombre || '').toUpperCase();
     const esMenuOAlmuerzo = nombreUpper.includes('ALMUERZO') || nombreUpper.includes('MENU') || nombreUpper.includes('MENÚ');
@@ -305,61 +500,18 @@ function agregarPorId(id) {
     }
 }
 
-function mostrarOpcionFraccion(producto) {
-    document.getElementById('fraccionProdNombre').innerText = producto.nombre;
-    document.getElementById('lblPrecioEntero').innerText = 'S/ ' + parseFloat(producto.precio_venta).toFixed(2);
-    document.getElementById('lblPrecioFraccion').innerText = 'S/ ' + parseFloat(producto.precio_fraccion).toFixed(2);
-
-    new bootstrap.Modal(document.getElementById('modalFraccion')).show();
-}
-
-function confirmarFraccion(esFraccion) {
-    const modal = bootstrap.Modal.getInstance(document.getElementById('modalFraccion'));
-    modal.hide();
-
-    if (!productoFraccionPendiente) return;
-
-    if (esFraccion) {
-        // Clonar y modificar para venta por fracción
-        const prod = { ...productoFraccionPendiente };
-        prod.precio_venta = prod.precio_fraccion;
-        prod.is_fraction = true;
-
-        // "PORCIÓN" como nota para diferenciar en carrito y visualmente
-        procesarAgregado(prod, 'PORCIÓN');
-    } else {
-        // Venta entera
-        procesarAgregado(productoFraccionPendiente);
-    }
-}
-
 function procesarAgregado(producto, notaExtra = '') {
     const existe = carrito.find(p => p.id === producto.id && p.nota === notaExtra);
     const cantidadActual = existe ? existe.cantidad : 0;
 
     // Validación de Stock (Solo Pastelería)
     if (producto.control_stock === 'MANUAL') {
-        const factor = parseInt(producto.fracciones_total) || 1;
-        const totalCapacitySlices = parseFloat(producto.stock_actual) * factor;
+        const unidadesEnCarrito = carrito
+            .filter(item => item.id === producto.id)
+            .reduce((total, item) => total + item.cantidad, 0);
 
-        // Calcular capacidad ya usada en el carrito (Enteras + Porciones)
-        const itemsEnCarrito = carrito.filter(p => p.id === producto.id);
-        let usedSlices = 0;
-
-        itemsEnCarrito.forEach(item => {
-            const itemConsume = item.is_fraction ? 1 : factor;
-            usedSlices += (item.cantidad * itemConsume);
-        });
-
-        // Capacidad que requeriría esta nueva adición
-        const addingConsume = (producto.is_fraction) ? 1 : factor;
-
-        if (usedSlices + addingConsume > totalCapacitySlices) {
-            if (producto.categoria_nombre && (producto.categoria_nombre.toUpperCase().includes('TORTA') || producto.categoria_nombre.toUpperCase().includes('PASTEL'))) {
-                alert('⚠️ ¡Las tortas están agotadas! Stock insuficiente.');
-            } else {
-                alert('⚠️ Stock insuficiente para este producto.');
-            }
+        if (unidadesEnCarrito + 1 > parseFloat(producto.stock_actual)) {
+            alert('No hay stock suficiente para este producto.');
             return; // Bloquear adición
         }
     }
@@ -374,9 +526,7 @@ function procesarAgregado(producto, notaExtra = '') {
             cantidad: 1,
             control_stock: producto.control_stock,
             stock_max: parseFloat(producto.stock_actual),
-            nota: notaExtra, // Para diferenciar en carrito
-            is_fraction: producto.is_fraction || false,
-            fracciones_total: producto.fracciones_total || 1
+            nota: notaExtra
         });
     }
     renderizarCarrito();
@@ -469,7 +619,10 @@ function mostrarPaso(pasoNum) {
                 btn.className = 'btn btn-white border shadow-sm w-100 py-3 mb-2 rounded-pill text-start ps-4 fw-bold text-uppercase';
                 btn.style.color = '#0d6efd';
 
-                btn.innerHTML = `<span class="me-2 fs-5">🥣</span> ${op.nombre}`;
+                const icon = document.createElement('i');
+                icon.className = 'bi bi-cup-hot me-2 fs-5';
+                icon.setAttribute('aria-hidden', 'true');
+                btn.replaceChildren(icon, document.createTextNode(op.nombre));
                 btn.onclick = () => seleccionarOpcion('SOPA', op.nombre);
                 grid.appendChild(btn);
             });
@@ -487,13 +640,16 @@ function mostrarPaso(pasoNum) {
                 const btn = document.createElement('button');
                 btn.className = 'btn btn-white border shadow-sm w-100 py-3 mb-2 rounded-pill text-start ps-4 fw-bold text-uppercase';
                 btn.style.color = '#0d6efd';
-                btn.innerHTML = `<span class="me-2 fs-5">🥗</span> ${op.nombre}`;
+                const icon = document.createElement('i');
+                icon.className = 'bi bi-basket-fill me-2 fs-5';
+                icon.setAttribute('aria-hidden', 'true');
+                btn.replaceChildren(icon, document.createTextNode(op.nombre));
                 btn.onclick = () => seleccionarOpcion('ENTRADA', op.nombre);
                 grid.appendChild(btn);
             });
 
             let resumen = seleccionMenu.sopa ? `Sopa: ${seleccionMenu.sopa}` : 'Sin Sopa';
-            document.getElementById('lblResumenMenu').innerHTML = `<small class="text-muted">${resumen}</small> <br> 2. Seleccione la ENTRADA`;
+            document.getElementById('lblResumenMenu').innerHTML = `<small class="text-muted">${escapeHtml(resumen)}</small> <br> 2. Seleccione la ENTRADA`;
             percent = 50;
         }
         else if (pasoNum === 2) { // SEGUNDO
@@ -502,7 +658,7 @@ function mostrarPaso(pasoNum) {
             llenarGrid('SEGUNDO', 'gridSegundos');
 
             let elegidoPrev = seleccionMenu.sopa || seleccionMenu.entrada || 'Nada';
-            document.getElementById('lblResumenMenu').innerHTML = `<small class="text-muted">Elegido: ${elegidoPrev}</small> <br> ${currentConfig === 'MENU_BASICO' ? '2. Elija el SEGUNDO' : '3. Seleccione el SEGUNDO'}`;
+            document.getElementById('lblResumenMenu').innerHTML = `<small class="text-muted">Elegido: ${escapeHtml(elegidoPrev)}</small> <br> ${currentConfig === 'MENU_BASICO' ? '2. Elija el SEGUNDO' : '3. Seleccione el SEGUNDO'}`;
             percent = 75;
         }
         else if (pasoNum === 3) { // BEBIDA
@@ -514,7 +670,7 @@ function mostrarPaso(pasoNum) {
             if (seleccionMenu.sopa) prev.push(seleccionMenu.sopa);
             if (seleccionMenu.entrada) prev.push(seleccionMenu.entrada);
             if (seleccionMenu.segundo) prev.push(seleccionMenu.segundo);
-            document.getElementById('lblResumenMenu').innerHTML = `<small class="text-muted">Va: ${prev.join(' + ')}</small>`;
+            document.getElementById('lblResumenMenu').innerHTML = `<small class="text-muted">Va: ${escapeHtml(prev.join(' + '))}</small>`;
             percent = 90;
         }
 
@@ -577,7 +733,7 @@ function actualizarDashboardUI() {
     if (seleccionMenu.refresco) elegidos.push(seleccionMenu.refresco);
 
     document.getElementById('lblResumenMenu').innerHTML = elegidos.length > 0 ?
-        `<small class="text-muted">Llevas:</small> ${elegidos.join(' + ')}` :
+        `<small class="text-muted">Llevas:</small> ${escapeHtml(elegidos.join(' + '))}` :
         'Elija Sopa o Entrada + Segundo...';
 }
 
@@ -591,29 +747,16 @@ function llenarGrid(tipo, gridId) {
         btn.className = 'btn btn-white border shadow-sm w-100 py-3 mb-2 rounded-pill text-start ps-4 fw-bold text-uppercase';
         btn.style.color = '#0d6efd';
 
-        let emoji = '🍽️';
-        const nameLower = op.nombre.toLowerCase();
-
-        if (tipo === 'SOPA' || tipo === 'ENTRADA') {
-            emoji = '🥣';
-            if (nameLower.includes('ensalada') || nameLower.includes('palt')) emoji = '🥗';
-            if (nameLower.includes('papa') || nameLower.includes('huancaina')) emoji = '🥔';
-        }
-        else if (tipo === 'SEGUNDO') {
-            emoji = '🍛';
-            if (nameLower.includes('pollo')) emoji = '🍗';
-            if (nameLower.includes('pescado') || nameLower.includes('trucha')) emoji = '🐟';
-            if (nameLower.includes('carne') || nameLower.includes('lomo')) emoji = '🥩';
-            if (nameLower.includes('arroz')) emoji = '🍚';
-        }
-        else if (tipo === 'REFRESCO') {
-            emoji = '🥤';
-            if (nameLower.includes('limonada')) emoji = '🍋';
-            if (nameLower.includes('chicha')) emoji = '🟣';
-            if (nameLower.includes('maracuya')) emoji = '🟡';
-        }
-
-        btn.innerHTML = `<span class="me-2 fs-5" role="img">${emoji}</span> ${op.nombre}`;
+        const iconByType = {
+            SOPA: 'bi-cup-hot',
+            ENTRADA: 'bi-basket-fill',
+            SEGUNDO: 'bi-egg-fried',
+            REFRESCO: 'bi-cup-straw'
+        };
+        const icon = document.createElement('i');
+        icon.className = `bi ${iconByType[tipo] || 'bi-basket-fill'} me-2`;
+        icon.setAttribute('aria-hidden', 'true');
+        btn.replaceChildren(icon, document.createTextNode(op.nombre));
         btn.onclick = () => seleccionarOpcion(tipo, op.nombre);
         grid.appendChild(btn);
     });
@@ -706,8 +849,8 @@ function renderizarCarrito() {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>
-                <div class="text-truncate" style="max-width: 150px;">${item.nombre}</div>
-                <small class="text-muted editable-price" onclick="editarPrecio(${index}, this)">
+                <div class="text-truncate" style="max-width: 150px;">${escapeHtml(item.nombre)}</div>
+                <small class="text-muted ${POS_CAN_EDIT_PRICE ? 'editable-price' : ''}" ${POS_CAN_EDIT_PRICE ? `onclick="editarPrecio(${index}, this)"` : ''}>
                     S/ ${item.precio.toFixed(2)}
                 </small>
             </td>
@@ -727,6 +870,13 @@ function renderizarCarrito() {
         `;
         tbody.appendChild(tr);
     });
+
+    if (carrito.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="myn-cart-empty"><i class="bi bi-bag" aria-hidden="true"></i><span>Tu carrito está vacío</span><small>Selecciona un producto para agregarlo.</small></td></tr>';
+    }
+
+    const cartItemCount = document.getElementById('cartItemCount');
+    if (cartItemCount) cartItemCount.textContent = count === 1 ? '1 producto' : `${count} productos`;
 
     // Update Desktop Totals
     document.getElementById('cartSubtotal').innerText = 'S/ ' + subtotal.toFixed(2);
@@ -770,6 +920,7 @@ function mostrarProductosMobile() {
 }
 
 function editarPrecio(index, element) {
+    if (!POS_CAN_EDIT_PRICE) return;
     const item = carrito[index];
     const input = document.createElement('input');
     input.type = 'number';
@@ -825,7 +976,8 @@ function enviarPedidoMesa() {
 
     const data = {
         mesa_id: MESA_ID,
-        items: carrito
+        items: carrito,
+        csrf_token: POS_CSRF_TOKEN
     };
 
     isProcessingVenta = true;
@@ -837,12 +989,10 @@ function enviarPedidoMesa() {
         .then(res => res.json())
         .then(res => {
             if (res.success) {
-                alert('¡Hecho! El pedido ha sido enviado a cocina.');
-                // Abrir comanda en nueva pestaña
-                window.open(BASE_URL + '/ticket/comanda/' + res.pedido_id, '_blank');
-                // Limpiar carrito despues de enviar
+                alert('El pedido fue enviado a cocina.');
                 carrito = [];
                 renderizarCarrito();
+                imprimirComandaEnPagina(BASE_URL + '/ticket/comanda/' + res.pedido_id).catch(() => {});
             } else {
                 alert('Ups: ' + (res.error || 'No se pudo enviar el pedido.'));
             }
@@ -1022,6 +1172,7 @@ function finalizarVentaNuevo() {
 
     const data = {
         items: carrito,
+        csrf_token: POS_CSRF_TOKEN,
         total: totalVenta,
         pagos: pagos,
         monto_recibido: totalPagado,
@@ -1031,8 +1182,7 @@ function finalizarVentaNuevo() {
         tipo_comprobante: tipoComprobante,
         mesa_id: (typeof MESA_ID !== 'undefined' && MESA_ID !== '') ? MESA_ID : null,
         serie: usarSC && selectSerie ? selectSerie.value : null,
-        correlativo: usarSC && inputCorrelativo ? inputCorrelativo.value : null,
-        correlativo_override: window.editCorrelativo || null
+        correlativo: usarSC && inputCorrelativo ? inputCorrelativo.value : null
     };
 
 
@@ -1045,35 +1195,12 @@ function finalizarVentaNuevo() {
         .then(res => res.json())
         .then(res => {
             if (res.success) {
-                if (res.sunat && res.sunat.estado !== 'ACEPTADO') {
-                    // Si hubo un error en Sunat, mostrarlo y no saltar de inmediato
-                    alert('⚠️ Venta Guardada, pero SUNAT reportó: ' + (res.sunat.mensaje || 'Error desconocido'));
-                } else {
-                    alert('✅ ¡Venta completada con éxito!');
-                }
-
-                // Abrir Ticket(s) o PDF Sunat
-                if (res.sunat && res.sunat.pdf_url) {
-                    const proxyUrl = BASE_URL + '/ticket/proxy_sunat/' + res.venta_id + '/pdf?format=80mm';
-
-                    // Ya no intentamos abrir ventana emergente directa para evitar bloqueos del navegador
-                    // Pasamos la URL del PDF SUNAT a la vista de la comanda para mostrar un botón allí
-                    const ticketUrl = BASE_URL + '/ticket/comanda_venta/' + res.venta_id + '?sunat_pdf=' + encodeURIComponent(proxyUrl);
-                    window.location.href = ticketUrl;
-                } else {
-                    window.location.href = BASE_URL + '/ticket/comanda_venta/' + res.venta_id;
-                }
-
-                // Cerrar modal y limpiar
-                const modalEl = document.getElementById('modalPago');
-                const modal = bootstrap.Modal.getInstance(modalEl);
-                if (modal) modal.hide();
-
                 sessionStorage.removeItem('pos_edit_correlativo');
                 window.editCorrelativo = null;
 
                 carrito = [];
                 renderizarCarrito();
+                mostrarResultadoVenta(res, tipoComprobante);
             } else {
                 alert('Error: ' + res.error);
             }
@@ -1165,6 +1292,7 @@ function finalizarVenta() {
 
     const data = {
         items: carrito,
+        csrf_token: POS_CSRF_TOKEN,
         total: totalVenta,
         pagos: pagos,
         monto_recibido: totalPagado,
@@ -1181,18 +1309,9 @@ function finalizarVenta() {
         .then(res => res.json())
         .then(res => {
             if (res.success) {
-                alert('¡Venta completada con éxito!');
-
-                // Abrir Ticket(s)
-                window.location.href = BASE_URL + '/ticket/comanda_venta/' + res.venta_id;
-
-                // Cerrar modal y limpiar
-                const modalEl = document.getElementById('modalPago');
-                const modal = bootstrap.Modal.getInstance(modalEl);
-                if (modal) modal.hide();
-
                 carrito = [];
                 renderizarCarrito();
+                mostrarResultadoVenta(res, 'TICKET');
             } else {
                 alert('Error: ' + res.error);
             }

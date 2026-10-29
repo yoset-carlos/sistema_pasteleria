@@ -4,11 +4,11 @@
     <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
-            <h3 class="fw-bold text-primary mb-0"><i class="bi bi-calendar-check"></i> Configuración del Menú</h3>
+            <h3 class="fw-bold text-primary mb-0"><i class="bi bi-calendar-check"></i> Menú diario</h3>
             <p class="text-muted mb-0">Gestione los platos disponibles para: <span class="fw-bold text-dark"><?= date('d/m/Y') ?></span></p>
         </div>
         <div>
-            <a href="<?= BASE_URL ?>/pos" class="btn btn-success"><i class="bi bi-shop"></i> Ir a Vender</a>
+            <a href="<?= BASE_URL ?>/pos" class="btn btn-primary"><i class="bi bi-shop"></i> Ir a Vender</a>
         </div>
     </div>
 
@@ -28,7 +28,7 @@
                     <!-- Buscador -->
                     <div class="input-group input-group-sm mb-2">
                         <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                        <input type="text" class="form-control" id="txtBuscarPlato" placeholder="Buscar en biblioteca..." onkeyup="filtrarBiblioteca()">
+                        <input type="search" class="form-control" id="txtBuscarPlato" placeholder="Buscar en biblioteca..." aria-label="Buscar plato en biblioteca" oninput="filtrarBiblioteca()">
                     </div>
 
                     <!-- Lista con Scroll -->
@@ -36,6 +36,7 @@
                         <!-- Se llena con JS -->
                         <div class="text-center py-5 text-muted">Cargando biblioteca...</div>
                     </div>
+                    <p id="bibliotecaSinResultados" class="text-muted small mt-2 mb-0" role="status" hidden>No se encontraron platos para esa búsqueda.</p>
                 </div>
             </div>
         </div>
@@ -59,6 +60,7 @@
                     <div class="alert alert-info py-2 mb-3">
                         <small><i class="bi bi-info-circle"></i> Marque los platos de la izquierda o use el botón (+) para agregarlos aquí.</small>
                     </div>
+                    <p id="estadoMenuHoy" class="small text-muted" role="status">Cargando menú...</p>
 
                     <!-- SECCIÓN SOPAS -->
                     <h6 class="fw-bold text-primary border-bottom pb-1">SOPAS / ENTRADAS</h6>
@@ -116,6 +118,8 @@
 <?php require_once APP_PATH . '/views/layouts/footer.php'; ?>
 
 <script>
+const MENU_CSRF_TOKEN = '<?= Csrf::getToken() ?>';
+const escapeMenuHtml = value => String(value).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
 // Variables Globales
 let biblioteca = [];
 let menuHoy = [];
@@ -145,13 +149,20 @@ document.addEventListener('DOMContentLoaded', () => {
 function cargarTodo() {
     // Cargar ambas listas en paralelo
     Promise.all([
-        fetch('<?= BASE_URL ?>/menu_diario/ajax_library_list').then(r => r.json()),
-        fetch('<?= BASE_URL ?>/menu_diario/ajax_get_today').then(r => r.json())
+        fetch('<?= BASE_URL ?>/menu_diario/ajax_library_list').then(r => { if (!r.ok) throw new Error(); return r.json(); }),
+        fetch('<?= BASE_URL ?>/menu_diario/ajax_get_today').then(r => { if (!r.ok) throw new Error(); return r.json(); })
     ]).then(([libData, hoyData]) => {
+        if (!Array.isArray(libData) || !Array.isArray(hoyData)) throw new Error();
         biblioteca = libData;
         menuHoy = hoyData;
         renderizarBiblioteca();
         renderizarHoy();
+        filtrarBiblioteca();
+    }).catch(() => {
+        document.getElementById('contenedorBiblioteca').textContent = 'No se pudo cargar la biblioteca. Actualiza la página para reintentar.';
+        document.getElementById('estadoMenuHoy').textContent = 'No se pudo cargar el menú de hoy. Actualiza la página para reintentar.';
+        ['hoySopas', 'hoySegundos', 'hoyDesayunos', 'hoyRefrescos'].forEach(id => { document.getElementById(id).textContent = ''; });
+        document.getElementById('bibliotecaSinResultados').hidden = true;
     });
 }
 
@@ -166,6 +177,7 @@ function renderizarBiblioteca() {
     biblioteca.forEach(plato => {
         if(grupos[plato.tipo]) grupos[plato.tipo].push(plato);
     });
+    if (biblioteca.length === 0) contenedor.textContent = 'Aún no hay platos. Usa «Nuevo» para agregar uno.';
 
     // Renderizar por grupos
     for (const [tipo, items] of Object.entries(grupos)) {
@@ -186,7 +198,7 @@ function renderizarBiblioteca() {
             const btn = document.createElement('button');
             btn.className = `list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 ${estaEnHoy ? 'bg-light text-muted' : ''}`;
             btn.innerHTML = `
-                <span>${item.nombre}</span>
+                <span>${escapeMenuHtml(item.nombre)}</span>
                 ${estaEnHoy 
                     ? '<span class="badge bg-success"><i class="bi bi-check"></i></span>' 
                     : '<i class="bi bi-plus-circle text-primary"></i>'}
@@ -211,29 +223,29 @@ function renderizarBiblioteca() {
 }
 
 function filtrarBiblioteca() {
-    const texto = document.getElementById('txtBuscarPlato').value.toLowerCase();
+    const texto = document.getElementById('txtBuscarPlato').value.trim().toLocaleLowerCase();
     const items = document.querySelectorAll('#contenedorBiblioteca .list-group-item');
+    let visibles = 0;
     items.forEach(item => {
         const nombre = item.querySelector('span').innerText.toLowerCase();
         if(nombre.includes(texto)) {
             item.style.display = 'flex';
+            visibles++;
         } else {
             item.style.display = 'none';
         }
     });
+    document.getElementById('bibliotecaSinResultados').hidden = !texto || visibles > 0 || items.length === 0;
 }
 
 // --- RENDERIZADO MENÚ DE HOY ---
 function renderizarHoy() {
+    document.getElementById('estadoMenuHoy').textContent = menuHoy.length === 0 ? 'Aún no hay platos para hoy. Agrégalos desde la biblioteca.' : `${menuHoy.length} platos disponibles hoy.`;
     // Limpiar contenedores
     document.getElementById('hoySopas').innerHTML = '';
     document.getElementById('hoySegundos').innerHTML = '';
     document.getElementById('hoyDesayunos').innerHTML = '';
     document.getElementById('hoyRefrescos').innerHTML = '';
-
-    if(menuHoy.length === 0) {
-        document.getElementById('hoySegundos').innerHTML = '<div class="col-12 text-muted fst-italic ps-2">Nada configurado aún...</div>';
-    }
 
     menuHoy.forEach(item => {
         const card = document.createElement('div');
@@ -246,7 +258,7 @@ function renderizarHoy() {
         card.innerHTML = `
             <div class="card ${borde} shadow-sm h-100">
                 <div class="card-body p-2 d-flex justify-content-between align-items-center">
-                    <span class="fw-medium text-truncate" title="${item.nombre}">${item.nombre}</span>
+                    <span class="fw-medium text-truncate" title="${escapeMenuHtml(item.nombre)}">${escapeMenuHtml(item.nombre)}</span>
                     <button class="btn btn-sm btn-outline-danger border-0" onclick="quitarDelDia(${item.id})">
                         <i class="bi bi-x-lg"></i>
                     </button>
@@ -298,7 +310,7 @@ function guardarNuevoPlato() {
     fetch('<?= BASE_URL ?>/menu_diario/ajax_library_create', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ nombre, tipo })
+        body: JSON.stringify({ nombre, tipo, csrf_token: MENU_CSRF_TOKEN })
     })
     .then(r => r.text()) // Leemos como texto primero para ver si hay errores PHP
     .then(text => {
@@ -333,7 +345,7 @@ function agregarAlDia(tipo, nombre) {
     fetch('<?= BASE_URL ?>/menu_diario/ajax_save', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ tipo, nombre })
+        body: JSON.stringify({ tipo, nombre, csrf_token: MENU_CSRF_TOKEN })
     })
     .then(r => r.json())
     .then(res => {
@@ -342,7 +354,7 @@ function agregarAlDia(tipo, nombre) {
         } else {
             alert('Error al agregar');
         }
-    });
+    }).catch(() => alert('No se pudo agregar el plato. Revisa la conexión e inténtalo de nuevo.'));
 }
 
 function quitarDelDia(id) {
@@ -351,7 +363,7 @@ function quitarDelDia(id) {
     fetch('<?= BASE_URL ?>/menu_diario/ajax_delete', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ id })
+        body: JSON.stringify({ id, csrf_token: MENU_CSRF_TOKEN })
     })
     .then(r => r.json())
     .then(res => {
@@ -360,7 +372,7 @@ function quitarDelDia(id) {
         } else {
             alert('Error al quitar');
         }
-    });
+    }).catch(() => alert('No se pudo quitar el plato. Revisa la conexión e inténtalo de nuevo.'));
 }
 
 function eliminarDeBiblioteca(id) {
@@ -368,7 +380,7 @@ function eliminarDeBiblioteca(id) {
      fetch('<?= BASE_URL ?>/menu_diario/ajax_library_delete', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ id })
+        body: JSON.stringify({ id, csrf_token: MENU_CSRF_TOKEN })
     })
     .then(r => r.json())
     .then(res => {

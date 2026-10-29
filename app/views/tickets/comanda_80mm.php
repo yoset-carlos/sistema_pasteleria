@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Comanda - Mesa <?= $mesa->nombre ?></title>
+    <title>Comanda - Mesa <?= htmlspecialchars((string)$mesa->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
     <style>
         @media print {
             @page { margin: 0; size: 80mm auto; }
@@ -127,9 +127,9 @@
     <div class="separator-thick"></div>
 
     <div class="meta">
-        Mesa: <?= $mesa->nombre ?? '?' ?><br>
+        Mesa: <?= htmlspecialchars((string)($mesa->nombre ?? '?'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><br>
         Fecha: <?= date('d/m/Y H:i') ?><br>
-        Mozo: <?= $usuario->nombre_completo ?? 'Sistema' ?><br>
+        Mozo: <?= htmlspecialchars((string)($usuario->nombre_completo ?? 'Sistema'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><br>
         Ticket: <?= $pedido->id ?>
     </div>
 
@@ -183,7 +183,7 @@
             <tr>
                 <td class="qty-col"><?= $d->cantidad ?></td>
                 <td class="desc-col">
-                <span class="prod-name"><?= $d->nombre ?></span>
+                <span class="prod-name"><?= htmlspecialchars((string)$d->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                 <?php if(!empty($d->notas_agrupadas)): 
                     // Ordenar: Sopa -> Entrada -> Segundos (Resto)
                     uksort($d->notas_agrupadas, function($a, $b) {
@@ -200,7 +200,7 @@
                     });
                     foreach($d->notas_agrupadas as $nota => $cant): 
                 ?>
-                        <span class="prod-detail">- <?= $cant ?> <?= $nota ?></span>
+                        <span class="prod-detail">- <?= (int)$cant ?> <?= htmlspecialchars((string)$nota, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                     <?php endforeach; ?>
                 <?php endif; ?>
                 </td>

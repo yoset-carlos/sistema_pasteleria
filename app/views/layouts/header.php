@@ -1,3 +1,7 @@
+<?php
+require APP_PATH . '/views/layouts/myn_header.php';
+return;
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -56,7 +60,7 @@
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link px-3 py-2 rounded-pill d-flex align-items-center gap-2" href="<?= BASE_URL ?>/reportes/sunat">
+            <a class="nav-link px-3 py-2 rounded-pill d-flex align-items-center gap-2" href="<?= BASE_URL ?>/facturacion">
                 <i class="bi bi-cloud-arrow-up fs-5 text-primary"></i> <span>Facturación SUNAT</span>
             </a>
         </li>

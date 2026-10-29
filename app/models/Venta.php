@@ -45,35 +45,32 @@ class Venta extends Model {
         $db = $this->db;
         
         try {
+            $origen = $datos['origen'] ?? 'POS';
+            $cajaSesionId = $datos['caja_sesion_id'] ?? null;
+            if (!in_array($origen, ['POS', 'EXTERNA'], true)
+                || ($origen === 'POS' && $cajaSesionId === null)
+                || ($origen === 'EXTERNA' && $cajaSesionId !== null)) {
+                throw new InvalidArgumentException('El origen de la venta y la sesión de caja no coinciden.');
+            }
             if ($manejarTransaccion) { $db->beginTransaction(); }
 
             // 1. Validar Stock (para productos de pastelería)
             // Esto se haría iterando items y chequeando la tabla productos si control_stock='MANUAL'
             // Por simplicidad en este paso, asumimos validación frontend o stock infinito si no es estricto.
 
-            // 2. Generar Correlativo
-            if (!empty($datos['correlativo_override'])) {
-                $correlativo = $datos['correlativo_override'];
-            } elseif (!empty($datos['correlativo'])) {
-                $correlativo = $datos['correlativo'];
-            } else {
-                $serieCorr = $datos['serie'] ?? null;
-                if ($serieCorr) {
-                    $stmtCorr = $db->prepare("SELECT COALESCE(MAX(CAST(correlativo AS UNSIGNED)), 0) + 1 FROM ventas WHERE serie = ?");
-                    $stmtCorr->execute([$serieCorr]);
-                } else {
-                    $stmtCorr = $db->query("SELECT COALESCE(MAX(CAST(correlativo AS UNSIGNED)), 0) + 1 FROM ventas");
-                }
-                $correlativo = str_pad($stmtCorr->fetchColumn(), 8, '0', STR_PAD_LEFT);
-            }
+            // 2. Reservar correlativo en una fila por serie. La migración
+            // 2026-10-28-ventas-correlativo-atomico.sql crea esta tabla y la
+            // restricción única que convierte una colisión en error transaccional.
+            $correlativo = $this->reservarCorrelativo($datos['serie'] ?? null);
 
             // 3. Insertar Cabecera Venta
-            $sqlVenta = "INSERT INTO ventas (caja_sesion_id, usuario_id, mesa_id, cliente_nombre, cliente_documento, tipo_comprobante, serie, correlativo, subtotal, igv, total, estado) 
-                         VALUES (:caja_sesion_id, :usuario_id, :mesa_id, :cliente_nombre, :cliente_documento, :tipo_comprobante, :serie, :correlativo, :subtotal, :igv, :total, 'PAGADA')";
+            $sqlVenta = "INSERT INTO ventas (caja_sesion_id, origen, usuario_id, mesa_id, cliente_nombre, cliente_documento, tipo_comprobante, serie, correlativo, subtotal, igv, total, estado) 
+                         VALUES (:caja_sesion_id, :origen, :usuario_id, :mesa_id, :cliente_nombre, :cliente_documento, :tipo_comprobante, :serie, :correlativo, :subtotal, :igv, :total, 'PAGADA')";
             
             $stmt = $db->prepare($sqlVenta);
             $stmt->execute([
                 'caja_sesion_id' => $datos['caja_sesion_id'],
+                'origen' => $datos['origen'] ?? 'POS',
                 'usuario_id' => $datos['usuario_id'],
                 'mesa_id' => $datos['mesa_id'] ?? null,
                 'cliente_nombre' => $datos['cliente_nombre'] ?? 'PUBLICO GENERAL',
@@ -111,22 +108,17 @@ class Venta extends Model {
 
                 if ($tipoStock === 'MANUAL') {
                     // 4.1 Descontar Stock Pastelería + Kardex
-                    // Cálculo de cantidad a descontar (Entero o Fracción)
-                    $cantidadDescontar = $item['cantidad'];
-                    if (isset($item['is_fraction']) && $item['is_fraction']) {
-                        $fracciones = (isset($item['fracciones_total']) && $item['fracciones_total'] > 0) ? $item['fracciones_total'] : 1;
-                        $cantidadDescontar = $item['cantidad'] / $fracciones;
-                    }
-
                     // USAR NUEVA LÓGICA ATÓMICA
-                    $prodModel->registrarMovimiento(
+                    if (!$prodModel->registrarMovimiento(
                         $item['id'],
-                        $cantidadDescontar,
+                        $item['cantidad'],
                         'SALIDA',
                         'VENTA',
                         $datos['usuario_id'],
                         $ventaId
-                    );
+                    )) {
+                        throw new RuntimeException('No se pudo descontar el stock.');
+                    }
                 } elseif ($tipoStock === 'RECETA') {
                     // 4.2 Descontar Insumos (Receta)
                     // Obtener ingredientes
@@ -186,9 +178,11 @@ class Venta extends Model {
             }
             
             // 6. Actualizar Totales en Sesión de Caja (Acumulados)
-            $sqlCaja = "UPDATE caja_sesiones SET total_ventas = total_ventas + ? WHERE id = ?";
-            $stmtCaja = $db->prepare($sqlCaja);
-            $stmtCaja->execute([$datos['total'], $datos['caja_sesion_id']]);
+            if ($datos['caja_sesion_id'] !== null) {
+                $sqlCaja = "UPDATE caja_sesiones SET total_ventas = total_ventas + ? WHERE id = ?";
+                $stmtCaja = $db->prepare($sqlCaja);
+                $stmtCaja->execute([$datos['total'], $datos['caja_sesion_id']]);
+            }
 
             if ($manejarTransaccion) { $db->commit(); }
             return ['success' => true, 'venta_id' => $ventaId, 'ticket' => $correlativo];
@@ -198,7 +192,7 @@ class Venta extends Model {
                 $db->rollBack();
             }
             error_log("ERROR en Venta::registrar: " . $e->getMessage());
-            return ['success' => false, 'error' => $e->getMessage()];
+            return ['success' => false, 'error' => 'No se pudo registrar la venta.'];
         }
     }
 
@@ -259,29 +253,22 @@ class Venta extends Model {
                        "Anulación Venta #" . ($venta->correlativo ?? $venta->id)
                    ]);
                 // Verificar producto
-                $stmtProd = $db->prepare("SELECT control_stock, stock_actual, fracciones_total, es_fraccionable FROM productos WHERE id = ?");
+                $stmtProd = $db->prepare("SELECT control_stock FROM productos WHERE id = ?");
                 $stmtProd->execute([$d->producto_id]);
                 $prod = $stmtProd->fetch();
                 
                 if($prod && $prod->control_stock === 'MANUAL') {
-                    $cantidadDevolver = $d->cantidad;
-                    
-                    // Detectar si fue fracción (buscando en nota)
-                    $esFraccion = (strpos($d->notas ?? '', 'PORCIÓN') !== false);
-                    if ($esFraccion && $prod->es_fraccionable) {
-                         $fracciones = $prod->fracciones_total > 0 ? $prod->fracciones_total : 1;
-                         $cantidadDevolver = $d->cantidad / $fracciones;
-                    }
-                    
                     // REVERSIÓN ATÓMICA
-                    $prodModel->registrarMovimiento(
+                    if (!$prodModel->registrarMovimiento(
                         $d->producto_id,
-                        $cantidadDevolver,
+                        $d->cantidad,
                         'ENTRADA',
                         'ANULACION',
                         $usuarioId,
                         $ventaId
-                    );
+                    )) {
+                        throw new RuntimeException('No se pudo revertir el stock.');
+                    }
                 }
             }
             
@@ -296,10 +283,61 @@ class Venta extends Model {
         }
     }
 
+    private function reservarCorrelativo(?string $serie): string {
+        $scope = $serie ?: 'TICKET';
+        $insert = $this->db->prepare(
+            'INSERT INTO venta_correlativos (serie, ultimo) VALUES (?, 0) ON DUPLICATE KEY UPDATE serie = VALUES(serie)'
+        );
+        $insert->execute([$scope]);
+        $advance = $this->db->prepare(
+            'UPDATE venta_correlativos SET ultimo = LAST_INSERT_ID(ultimo + 1) WHERE serie = ?'
+        );
+        $advance->execute([$scope]);
+        if ($advance->rowCount() !== 1) {
+            throw new RuntimeException('No se pudo reservar el correlativo.');
+        }
+        $next = (int)$this->db->query('SELECT LAST_INSERT_ID()')->fetchColumn();
+        if ($next < 1 || $next > 99999999) {
+            throw new RuntimeException('La serie alcanzó el límite de correlativos.');
+        }
+        return str_pad((string)$next, 8, '0', STR_PAD_LEFT);
+    }
+
     public function actualizarSunat($id, $estado, $mensaje) {
         $sql = "UPDATE ventas SET sunat_estado = ?, sunat_mensaje = ? WHERE id = ?";
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([$estado, $mensaje, $id]);
+    }
+
+    public function getByExternalId($tipo, $id) {
+        $codigo = $tipo === 'facturas' ? '01' : '03';
+        $stmt = $this->db->prepare('SELECT * FROM ventas WHERE sunat_external_id = ? LIMIT 1');
+        $stmt->execute([$codigo . '_' . (int)$id]);
+        return $stmt->fetch();
+    }
+
+    public function actualizarEstadoPorExternalId($tipo, $id, $estado, $mensaje) {
+        $codigo = $tipo === 'facturas' ? '01' : '03';
+        $stmt = $this->db->prepare('UPDATE ventas SET sunat_estado = ?, sunat_mensaje = ? WHERE sunat_external_id = ?');
+        return $stmt->execute([$estado, $mensaje, $codigo . '_' . (int)$id]);
+    }
+
+    public function getSinVinculoFiscal(): array {
+        return $this->db->query("SELECT v.id, v.fecha_emision, v.cliente_nombre, v.cliente_documento, v.tipo_comprobante, v.serie, v.total, v.sunat_estado, v.sunat_mensaje, u.usuario AS emisor
+            FROM ventas v JOIN usuarios u ON u.id = v.usuario_id
+            WHERE v.origen = 'EXTERNA' AND v.estado = 'PAGADA' AND v.sunat_external_id IS NULL
+              AND v.sunat_estado IN ('ERROR', 'REQUIERE_REVISION')
+            ORDER BY v.id DESC LIMIT 100")->fetchAll();
+    }
+
+    public function vincularExternalId(int $ventaId, string $tipo, int $id, string $estado): bool {
+        $externalId = ($tipo === 'facturas' ? '01' : '03') . '_' . $id;
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM ventas WHERE sunat_external_id = ?');
+        $stmt->execute([$externalId]);
+        if ((int)$stmt->fetchColumn() > 0) return false;
+        $stmt = $this->db->prepare("UPDATE ventas SET sunat_external_id = ?, sunat_estado = ?, sunat_mensaje = 'Documento conciliado con la API' WHERE id = ? AND origen = 'EXTERNA' AND estado = 'PAGADA' AND sunat_external_id IS NULL");
+        $stmt->execute([$externalId, $estado, $ventaId]);
+        return $stmt->rowCount() === 1;
     }
 
     // LISTAR VENTAS ELECTRÓNICAS SUNAT

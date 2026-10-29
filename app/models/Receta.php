@@ -21,7 +21,7 @@ class Receta extends Model {
         return $stmt->execute([$prodId, $insumoId, $cantidad]);
     }
 
-    public function removeInsumo($id) {
-        $this->db->prepare("DELETE FROM recetas WHERE id = ?")->execute([$id]);
+    public function removeInsumo($id, $productoId) {
+        $this->db->prepare("DELETE FROM recetas WHERE id = ? AND producto_id = ?")->execute([$id, $productoId]);
     }
 }

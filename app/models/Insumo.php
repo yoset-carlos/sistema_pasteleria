@@ -13,21 +13,39 @@ class Insumo extends Model {
         return $stmt->execute([$data['nombre'], $data['unidad'], $data['stock_minimo']]);
     }
 
-    public function registrarCompra($insumoId, $cantidad, $costoTotal, $usuarioId) {
-        // 1. Registrar movimiento en Kardex
-        $insumo = $this->db->query("SELECT stock_actual FROM insumos WHERE id = $insumoId")->fetch();
-        $stockAnt = $insumo->stock_actual;
-        $stockNuevo = $stockAnt + $cantidad;
-        
-        $sqlKardex = "INSERT INTO kardex_insumos (insumo_id, tipo_movimiento, concepto, cantidad, stock_anterior, stock_nuevo, costo_unitario, fecha, usuario_id) 
-                      VALUES (?, 'ENTRADA', 'COMPRA', ?, ?, ?, ?, NOW(), ?)";
-        
-        $costoUnit = ($cantidad > 0) ? $costoTotal / $cantidad : 0;
-        
-        $stmt = $this->db->prepare($sqlKardex);
-        $stmt->execute([$insumoId, $cantidad, $stockAnt, $stockNuevo, $costoUnit, $usuarioId]);
-        
-        // 2. Actualizar Stock Maestro
-        $this->db->prepare("UPDATE insumos SET stock_actual = ? WHERE id = ?")->execute([$stockNuevo, $insumoId]);
+    public function getById(int $id) {
+        $stmt = $this->db->prepare('SELECT * FROM insumos WHERE id = ? AND estado = 1');
+        $stmt->execute([$id]);
+        return $stmt->fetch();
+    }
+
+    public function registrarCompra(int $insumoId, float $cantidad, float $costoTotal, int $usuarioId): bool {
+        if ($insumoId < 1 || $usuarioId < 1 || $cantidad <= 0 || $costoTotal < 0) {
+            throw new InvalidArgumentException('Compra de insumo inválida.');
+        }
+        $ownTransaction = !$this->db->inTransaction();
+        try {
+            if ($ownTransaction) $this->db->beginTransaction();
+            $stmtInsumo = $this->db->prepare('SELECT stock_actual, costo_promedio FROM insumos WHERE id = ? AND estado = 1 FOR UPDATE');
+            $stmtInsumo->execute([$insumoId]);
+            $insumo = $stmtInsumo->fetch();
+            if (!$insumo) throw new RuntimeException('Insumo no encontrado.');
+
+            $stockAnterior = (float)$insumo->stock_actual;
+            $stockNuevo = $stockAnterior + $cantidad;
+            $costoUnitario = $costoTotal / $cantidad;
+            $costoPromedio = (($stockAnterior * (float)$insumo->costo_promedio) + $costoTotal) / $stockNuevo;
+
+            $stmtUpdate = $this->db->prepare('UPDATE insumos SET stock_actual = ?, costo_promedio = ? WHERE id = ?');
+            $stmtUpdate->execute([$stockNuevo, $costoPromedio, $insumoId]);
+            $stmtKardex = $this->db->prepare("INSERT INTO kardex_insumos (insumo_id, tipo_movimiento, concepto, cantidad, stock_anterior, stock_nuevo, costo_unitario, fecha, usuario_id) 
+                VALUES (?, 'ENTRADA', 'COMPRA', ?, ?, ?, ?, NOW(), ?)");
+            $stmtKardex->execute([$insumoId, $cantidad, $stockAnterior, $stockNuevo, $costoUnitario, $usuarioId]);
+            if ($ownTransaction) $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($ownTransaction && $this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
     }
 }

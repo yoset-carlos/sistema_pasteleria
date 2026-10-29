@@ -1,35 +1,55 @@
 <?php
-// app/core/Router.php
 
-class Router {
-    public function dispatch() {
+class Router
+{
+    public function dispatch()
+    {
         $url = $_GET['url'] ?? 'auth/login';
-        $url = rtrim($url, '/');
-        $urlParts = explode('/', $url);
+        if (!is_string($url)) {
+            $this->error404('Ruta no válida');
+            return;
+        }
 
-        $controllerName = ucfirst($urlParts[0]) . 'Controller';
-        $methodName = $urlParts[1] ?? 'index';
+        $parts = explode('/', rtrim($url, '/'));
+        $controllerSegment = $parts[0];
+        $methodName = $parts[1] ?? 'index';
 
+        // Los parámetros posteriores pueden contener otros caracteres; solo
+        // los nombres que se usan para cargar clases y métodos se restringen.
+        if (!$this->isValidName($controllerSegment) || !$this->isValidName($methodName)) {
+            $this->error404('Ruta no válida');
+            return;
+        }
+
+        $controllerName = ucfirst($controllerSegment) . 'Controller';
         $controllerFile = APP_PATH . '/controllers/' . $controllerName . '.php';
 
-        if (file_exists($controllerFile)) {
-            require_once $controllerFile;
-            $controller = new $controllerName();
-
-            if (method_exists($controller, $methodName)) {
-                // Pasar argumentos extra si existen
-                $params = array_slice($urlParts, 2);
-                call_user_func_array([$controller, $methodName], $params);
-            } else {
-                $this->error404("Método no encontrado: $methodName");
-            }
-        } else {
-            // Si no existe controlador, verificar si es archivo estático o error
-             $this->error404("Controlador no encontrado: $controllerName");
+        if (!is_file($controllerFile)) {
+            $this->error404("Controlador no encontrado: $controllerName");
+            return;
         }
+
+        require_once $controllerFile;
+        $controller = new $controllerName();
+
+        if (!is_callable([$controller, $methodName])) {
+            $this->error404("Método no encontrado: $methodName");
+            return;
+        }
+
+        $params = array_slice($parts, 2);
+        call_user_func_array([$controller, $methodName], $params);
     }
 
-    private function error404($msg) {
-        echo "<h1>Error 404</h1><p>$msg</p>";
+    private function isValidName($name)
+    {
+        return preg_match('/^[A-Za-z][A-Za-z0-9_]*$/D', $name) === 1;
+    }
+
+    private function error404($message)
+    {
+        http_response_code(404);
+        $safeMessage = htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        echo "<h1>Error 404</h1><p>$safeMessage</p>";
     }
 }

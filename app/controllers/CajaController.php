@@ -10,18 +10,22 @@ class CajaController extends Controller {
 
     public function __construct() {
         Session::requireLogin();
-        Auth::requireRole(['ADMIN', 'CAJERO']);
+        Auth::requireModuleAccess('caja.acceso');
     }
 
     public function index() {
         $cajaModel = new Caja();
         $usuarioId = Session::get('user_id');
+        $esAdmin = strtoupper((string)Session::get('user_role')) === 'ADMIN';
         
         $cajaId = $_GET['caja_id'] ?? null;
         
         // Si se pide una caja específica, buscar su sesión
         if ($cajaId) {
-            $sesion = $cajaModel->getSesionAbierta($usuarioId, $cajaId);
+            // Una caja abierta pertenece al negocio, no exclusivamente al
+            // usuario que inició el turno. Todos pueden consultarla; solo el
+            // responsable o un administrador pueden gestionarla y cerrarla.
+            $sesion = $cajaModel->getSesionAbiertaEnCaja($cajaId);
             if (!$sesion) {
                 // Si no hay sesión abierta para esa caja, ir a apertura
                 $caja = array_filter($cajaModel->getAllCajas(), function($c) use ($cajaId) { return $c->id == $cajaId; });
@@ -33,14 +37,17 @@ class CajaController extends Controller {
             // Si tiene caja, mostrar Dashboard de Caja
             $movimientos = $cajaModel->getMovimientos($sesion->id);
             $resumen = $cajaModel->getResumenSesion($sesion->id); 
+            $rendicion = Caja::calcularRendicion($sesion, $resumen);
             $ventas = $cajaModel->getVentasSesion($sesion->id);
             
-            // Buscar si tiene otras sesiones abiertas en otras cajas
+            $puedeGestionar = $esAdmin || (int)$sesion->usuario_id === (int)$usuarioId;
+
+            // Mostrar las demás cajas abiertas, aunque las haya abierto otro usuario.
             $otrasSesiones = [];
             $todasCajas = $cajaModel->getAllCajas();
             foreach($todasCajas as $c) {
                 if($c->id != $cajaId) {
-                    $s = $cajaModel->getSesionAbierta($usuarioId, $c->id);
+                    $s = $cajaModel->getSesionAbiertaEnCaja($c->id);
                     if($s) $otrasSesiones[] = $s;
                 }
             }
@@ -49,8 +56,10 @@ class CajaController extends Controller {
                 'sesion' => $sesion,
                 'movimientos' => $movimientos,
                 'resumen' => $resumen,
+                'rendicion' => $rendicion,
                 'ventas' => $ventas,
-                'otrasSesiones' => $otrasSesiones
+                'otrasSesiones' => $otrasSesiones,
+                'puedeGestionar' => $puedeGestionar
             ]);
             return;
         }
@@ -83,7 +92,11 @@ class CajaController extends Controller {
              $sesion = $cajaModel->getSesionAbierta(Session::get('user_id'));
         }
 
-        if(!$sesion) $this->redirect('caja');
+        if(!$sesion || $sesion->estado !== 'ABIERTA') $this->redirect('caja');
+        if ((int)$sesion->usuario_id !== (int)Session::get('user_id')
+            && strtoupper((string)Session::get('user_role')) !== 'ADMIN') {
+            $this->redirect('caja?error=acceso_denegado');
+        }
 
         // Validar tipo
         $tipo = strtoupper($tipo);
@@ -108,7 +121,12 @@ class CajaController extends Controller {
             $this->redirect('dashboard?error=acceso_denegado');
         }
 
-        $this->view('caja/cierre_form', ['sesion_id' => $sesion->id]);
+        $resumen = $cajaModel->getResumenSesion($sesion->id);
+        $this->view('caja/cierre_form', [
+            'sesion' => $sesion,
+            'rendicion' => Caja::calcularRendicion($sesion, $resumen),
+            'resumen' => $resumen,
+        ]);
     }
 
     public function abrir() {
@@ -118,8 +136,9 @@ class CajaController extends Controller {
             $cajaId = intval($_POST['caja_id']);
             
             $cajaModel = new Caja();
-            // Verificar si ya tiene una abierta para esa caja específica
-            if ($cajaModel->getSesionAbierta(Session::get('user_id'), $cajaId)) {
+            // No permitir dos sesiones simultáneas en la misma caja,
+            // independientemente del usuario que la haya abierto.
+            if ($cajaModel->getSesionAbiertaEnCaja($cajaId)) {
                 $this->redirect('caja?caja_id=' . $cajaId);
                 return;
             }
@@ -147,6 +166,15 @@ class CajaController extends Controller {
 
             $cajaModel = new Caja();
             $sesion = $cajaModel->getSesionById($sesionId);
+            if (!$sesion || $sesion->estado !== 'ABIERTA') {
+                $this->redirect('caja?error=sesion_no_abierta');
+                return;
+            }
+            if ((int)$sesion->usuario_id !== (int)Session::get('user_id')
+                && strtoupper((string)Session::get('user_role')) !== 'ADMIN') {
+                $this->redirect('caja?error=acceso_denegado');
+                return;
+            }
             $cajaModel->registrarMovimiento($sesionId, $tipo, $monto, $desc, Session::get('user_id'));
             
             Audit::log('MOVIMIENTO_CAJA', 'caja_movimientos', 0, "$tipo: $monto - $desc");
@@ -215,8 +243,18 @@ class CajaController extends Controller {
             $sesionId = $_POST['sesion_id'];
 
             $cajaModel = new Caja();
-            if ($cajaModel->actualizarMedioPago($ventaId, $nuevoMetodo)) {
-                $this->redirect('caja?caja_id=' . $cajaModel->getSesionById($sesionId)->caja_id . '&success=pago_actualizado');
+            $sesion = $cajaModel->getSesionById($sesionId);
+            if (!$sesion || $sesion->estado !== 'ABIERTA') {
+                $this->redirect('caja?error=sesion_no_abierta');
+                return;
+            }
+            if ((int)$sesion->usuario_id !== (int)Session::get('user_id')
+                && strtoupper((string)Session::get('user_role')) !== 'ADMIN') {
+                $this->redirect('caja?error=acceso_denegado');
+                return;
+            }
+            if ($cajaModel->actualizarMedioPago($ventaId, $nuevoMetodo, $sesionId)) {
+                $this->redirect('caja?caja_id=' . $sesion->caja_id . '&success=pago_actualizado');
             } else {
                 $this->redirect('caja?caja_id=' . $sesionId . '&error=error_actualizar_pago');
             }

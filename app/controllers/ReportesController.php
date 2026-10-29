@@ -4,15 +4,17 @@
 require_once APP_PATH . '/core/Auth.php';
 require_once APP_PATH . '/models/Reporte.php';
 require_once APP_PATH . '/core/Csrf.php';
+require_once APP_PATH . '/core/Audit.php';
 
 class ReportesController extends Controller {
 
-    public function __construct() {
+    public function __construct(bool $soloFacturacion = false) {
         Session::requireLogin();
-        Auth::requireRole(['ADMIN', 'CAJERO']);
+        if (!$soloFacturacion) Auth::requireRole(['ADMIN', 'CAJERO']);
     }
 
     public function index() {
+        Auth::requireModuleAccess('reportes.acceso');
         // Ajuste: El día cambia a las 11:00 PM (1h de offset)
         $ahoraConOffset = strtotime('+1 hour');
         $fechaInicio = $_GET['desde'] ?? date('Y-m-d', strtotime('-7 days', $ahoraConOffset));
@@ -31,6 +33,7 @@ class ReportesController extends Controller {
         
         // Datos para Tabla Detallada
         $detalleVentas = $model->getDetalleVentas($fechaInicio, $fechaFin, $cajaId);
+        $resumenOrigen = $model->getResumenVentasPorOrigen($fechaInicio, $fechaFin, $cajaId);
 
         $productosVendidos = $model->getProductosVendidos($fechaInicio, $fechaFin, $cajaId);
         // Nuevo: Datos con Detalle para Ranking Restaurante
@@ -77,6 +80,7 @@ class ReportesController extends Controller {
             'ventas_dia' => $ventasPorDia,
             'top_prod' => $topProductos,
             'detalle' => $detalleVentas,
+            'resumen_origen' => $resumenOrigen,
             'productos_vendidos' => $productosVendidos,
             'productos_vendidos_detalle' => $productosVendidosDetalle,
             'detalle_items' => $detalleItems,
@@ -88,6 +92,10 @@ class ReportesController extends Controller {
     }
 
     public function sunat() {
+        if (!Auth::hasPermission('facturacion.emitir_externa') && !Auth::hasPermission('facturacion.anular')) {
+            http_response_code(403);
+            exit('No tienes acceso a Facturación.');
+        }
         require_once APP_PATH . '/core/SunatService.php';
         $sunat = new SunatService();
 
@@ -105,7 +113,7 @@ class ReportesController extends Controller {
         if (!in_array($filtros['tipo'], ['todos', 'boletas', 'facturas'], true)) {
             $filtros['tipo'] = 'todos';
         }
-        if (!in_array($filtros['estado'], ['', 'pendiente', 'enviado', 'aceptado', 'rechazado', 'anulado'], true)) {
+        if (!in_array($filtros['estado'], ['', 'pendiente', 'enviado', 'en_cola', 'procesando', 'aceptado', 'rechazado', 'error', 'anulado', 'anulacion_en_proceso'], true)) {
             $filtros['estado'] = '';
         }
 
@@ -120,6 +128,8 @@ class ReportesController extends Controller {
                 'paginacion' => $this->paginacionVacia($filtros['page'], $filtros['por_pagina']),
                 'csrfToken' => Csrf::getToken(),
                 'canResend' => Session::get('user_role') === 'ADMIN',
+                'canCancel' => Auth::hasPermission('facturacion.anular'),
+                'canEmit' => Auth::hasPermission('facturacion.emitir_externa'),
             ]);
             return;
         }
@@ -149,6 +159,8 @@ class ReportesController extends Controller {
             'paginacion'  => $paginacion,
             'csrfToken'   => Csrf::getToken(),
             'canResend'   => Session::get('user_role') === 'ADMIN',
+            'canCancel'   => Auth::hasPermission('facturacion.anular'),
+            'canEmit'     => Auth::hasPermission('facturacion.emitir_externa'),
         ]);
     }
 
@@ -398,8 +410,97 @@ class ReportesController extends Controller {
         ]);
     }
 
+    public function anular_sunat($tipo, $id) {
+        Session::requireLogin();
+        Auth::requirePermission('facturacion.anular');
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            $this->json(['success' => false, 'message' => 'Método no permitido.']);
+        }
+
+        $payload = json_decode(file_get_contents('php://input'), true);
+        $token = is_array($payload) ? ($payload['csrf_token'] ?? '') : '';
+        $motivo = trim((string)(is_array($payload) ? ($payload['motivo'] ?? '') : ''));
+        if (!is_string($token) || !hash_equals(Csrf::getToken(), $token)) {
+            http_response_code(419);
+            $this->json(['success' => false, 'message' => 'La sesión de seguridad expiró. Recarga la página.']);
+        }
+        if (!in_array($tipo, ['boletas', 'facturas'], true) || !ctype_digit((string)$id) || (int)$id < 1) {
+            http_response_code(400);
+            $this->json(['success' => false, 'message' => 'Comprobante inválido.']);
+        }
+        if (mb_strlen($motivo) < 5 || mb_strlen($motivo) > 255) {
+            http_response_code(422);
+            $this->json(['success' => false, 'message' => 'Indica un motivo claro de 5 a 255 caracteres.']);
+        }
+
+        require_once APP_PATH . '/core/SunatService.php';
+        $sunat = new SunatService();
+        $consulta = $sunat->consultarEstado($tipo, (int)$id);
+        if (empty($consulta['success'])) {
+            http_response_code(502);
+            $this->json(['success' => false, 'message' => $consulta['message'] ?? 'No se pudo verificar el comprobante.']);
+        }
+
+        $documento = $consulta['data'] ?? [];
+        if (isset($documento['datos']) && is_array($documento['datos'])) {
+            $documento = $documento['datos'];
+        }
+        if (!is_array($documento) || $this->estadoSunatDocumento($documento) !== 'aceptado') {
+            http_response_code(422);
+            $this->json(['success' => false, 'message' => 'Solo se puede solicitar la anulación de un comprobante aceptado.']);
+        }
+        $documento['id'] = (int)$id;
+
+        require_once APP_PATH . '/models/Venta.php';
+        $ventaModel = new Venta();
+        $ventaLocal = $ventaModel->getByExternalId($tipo, (int)$id);
+        if ($ventaLocal && strtoupper((string)$ventaLocal->sunat_estado) === 'ANULACION_EN_PROCESO') {
+            http_response_code(409);
+            $this->json(['success' => false, 'message' => 'La anulación ya fue solicitada. Actualiza el estado antes de volver a intentarlo.']);
+        }
+
+        $respuesta = $sunat->anularDocumento($tipo, $documento, $motivo);
+        if (empty($respuesta['success'])) {
+            $codigo = (int)($respuesta['http_code'] ?? 502);
+            http_response_code($codigo >= 400 ? $codigo : 502);
+            $this->json(['success' => false, 'message' => $respuesta['message'] ?? 'No se pudo registrar la solicitud de anulación.']);
+        }
+
+        Audit::log('ANULACION_CPE_SOLICITADA', 'ventas', $ventaLocal ? (int)$ventaLocal->id : null, 'Tipo ' . $tipo . ', documento externo ' . (int)$id);
+
+        if ($ventaLocal) {
+            try {
+                $ventaModel->actualizarEstadoPorExternalId($tipo, (int)$id, 'ANULACION_EN_PROCESO', 'Solicitud de anulación registrada. Pendiente de confirmación de SUNAT.');
+            } catch (Throwable $e) {
+                error_log('Anulación fiscal aceptada, pero no se guardó el estado local de la venta ' . (int)$ventaLocal->id . ': ' . $e->getMessage());
+                $this->json(['success' => true, 'message' => 'La solicitud llegó a SUNAT, pero no se pudo actualizar el estado local. Usa Actualizar estado; no vuelvas a solicitar la anulación.']);
+            }
+        }
+
+        error_log(sprintf(
+            'SUNAT anular: usuario=%s tipo=%s documento=%d motivo=%s',
+            (string)Session::get('user_id'),
+            $tipo,
+            (int)$id,
+            $motivo
+        ));
+
+        $this->json([
+            'success' => true,
+            'message' => $tipo === 'facturas'
+                ? 'La comunicación de baja fue registrada. SUNAT la procesará de forma asíncrona.'
+                : 'La boleta fue incluida en un resumen diario de anulación.',
+        ]);
+    }
+
     // ─── Proxy de descarga: evita CORS al descargar PDF/XML/CDR desde la API ─
     public function sunat_proxy($tipo, $id, $archivo) {
+        if (!Auth::hasPermission('facturacion.emitir_externa') && !Auth::hasPermission('facturacion.anular')) {
+            http_response_code(403);
+            exit('No tienes acceso a Facturación.');
+        }
         require_once APP_PATH . '/core/SunatService.php';
 
         // Validar parámetros
@@ -424,8 +525,10 @@ class ReportesController extends Controller {
     }
 
     public function anular() {
+        Auth::requireModuleAccess('reportes.acceso');
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data = json_decode(file_get_contents('php://input'), true);
+            Csrf::verifyJson($data);
             $id = $data['id'] ?? null;
             
             if (!$id) {
@@ -441,6 +544,10 @@ class ReportesController extends Controller {
             
             try {
                 $ventaInfo = $ventaModel->getById($id);
+                if (!$ventaInfo) throw new Exception('Venta no encontrada.');
+                if ($ventaInfo->tipo_comprobante !== 'TICKET' || ($ventaInfo->origen ?? 'POS') !== 'POS') {
+                    $this->json(['success' => false, 'error' => 'Gestiona este comprobante desde Facturación.']);
+                }
                 $correlativo_original = $ventaInfo->correlativo ?? $id;
                 $usuarioId = Session::get('user_id');
 
@@ -460,7 +567,7 @@ class ReportesController extends Controller {
                     $sesionRestId = $ventaInfo->caja_sesion_id;
 
                     // Buscar sesión abierta de Pastelería del mismo usuario para la reversión
-                    $sesionPast = $cajaModel->getSesionAbierta($usuarioId, 2);
+                    $sesionPast = $cajaModel->getSesionAbiertaEnCaja(2);
                     if (!$sesionPast) throw new Exception("Debe tener la caja de Pastelería abierta para anular una venta mixta.");
 
                     $db->beginTransaction();
@@ -490,12 +597,14 @@ class ReportesController extends Controller {
                 }
             } catch (Exception $e) {
                 if (isset($db) && $db->inTransaction()) { $db->rollBack(); }
-                $this->json(['success' => false, 'error' => 'Excepción: ' . $e->getMessage()]);
+                error_log('Error al anular venta: ' . $e->getMessage());
+                $this->json(['success' => false, 'error' => 'No se pudo anular la venta.']);
             }
         }
     }
 
     public function ajax_get_detalles($id) {
+        Auth::requireModuleAccess('reportes.acceso');
         require_once APP_PATH . '/models/Venta.php';
         
         $ventaModel = new Venta();
@@ -506,12 +615,10 @@ class ReportesController extends Controller {
         $items = [];
         foreach($detalles as $d) {
              // Obtener info extra del producto
-             $stmt = $db->prepare("SELECT control_stock, stock_actual, es_fraccionable, fracciones_total FROM productos WHERE id = ?");
+             $stmt = $db->prepare("SELECT control_stock, stock_actual FROM productos WHERE id = ?");
              $stmt->execute([$d->producto_id]);
              $prod = $stmt->fetch();
              
-             $esFraccion = (strpos($d->notas ?? '', 'PORCIÓN') !== false);
-
              $items[] = [
                 'id' => $d->producto_id,
                 'nombre' => $d->nombre, 
@@ -519,9 +626,7 @@ class ReportesController extends Controller {
                 'cantidad' => (int)$d->cantidad,
                 'control_stock' => $prod ? $prod->control_stock : 'NINGUNO',
                 'stock_max' => $prod ? (float)$prod->stock_actual : 999,
-                'nota' => $d->notas,
-                'is_fraction' => $esFraccion,
-                'fracciones_total' => $prod ? $prod->fracciones_total : 1
+                'nota' => $d->notas
              ];
         }
         
@@ -690,49 +795,8 @@ class ReportesController extends Controller {
     }
 
     public function sunat_login() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $data = json_decode(file_get_contents('php://input'), true);
-            $email = $data['email'] ?? 'admin@sistema-sunat.com';
-            $password = $data['password'] ?? 'Admin123!@#';
-
-            require_once APP_PATH . '/core/SunatService.php';
-            $sunatService = new SunatService();
-            $response = $sunatService->login($email, $password);
-
-            if (isset($response['access_token'])) {
-                $newToken = $response['access_token'];
-                
-                // Actualizar config.php
-                $configFile = APP_PATH . '/config/config.php';
-                if (file_exists($configFile)) {
-                    $configContent = file_get_contents($configFile);
-                    // Usar una expresión regular que sea flexible con espacios e identifique SUNAT_API_TOKEN
-                    $newContent = preg_replace(
-                        "/define\s*\(\s*['\"]SUNAT_API_TOKEN['\"]\s*,\s*['\"].*['\"]\s*\)\s*;/",
-                        "define('SUNAT_API_TOKEN', '{$newToken}');",
-                        $configContent
-                    );
-                    
-                    if ($newContent !== null && $newContent !== $configContent) {
-                        if (file_put_contents($configFile, $newContent)) {
-                             $this->json(['success' => true, 'message' => '¡Sesión de API iniciada y token actualizado con éxito!']);
-                        } else {
-                             $this->json(['success' => false, 'error' => 'No se pudo escribir en config.php. Verifique permisos.']);
-                        }
-                    } else {
-                         // Si es el mismo token o no se encontró el patrón, igual avisar
-                         $this->json(['success' => true, 'message' => 'Sesión iniciada, el token ya estaba actualizado o no se pudo reemplazar en config.php.']);
-                    }
-                } else {
-                    $this->json(['success' => false, 'error' => 'No se encontró el archivo de configuración.']);
-                }
-            } else {
-                $this->json([
-                    'success' => false, 
-                    'error' => $response['message'] ?? 'Error al iniciar sesión en la API',
-                    'detail' => $response
-                ]);
-            }
-        }
+        http_response_code(410);
+        exit('Esta ruta ya no está disponible.');
     }
+
 }

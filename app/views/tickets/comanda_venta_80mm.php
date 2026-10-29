@@ -140,9 +140,9 @@
             Mesa: <?= $venta->mesa_id ?><br>
         <?php endif; ?>
         Fecha: <?= date('d/m/Y H:i', strtotime($venta->fecha_creacion ?? 'now')) ?><br>
-        Cajero: <?= $venta->cajero ?? 'Sistema' ?><br>
-        Cliente: <?= $venta->cliente_nombre ?><br>
-        Ticket: <?= $venta->correlativo ?? $venta->id ?>
+        Cajero: <?= htmlspecialchars((string)($venta->cajero ?? 'Sistema'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><br>
+        Cliente: <?= htmlspecialchars((string)$venta->cliente_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><br>
+        Ticket: <?= htmlspecialchars((string)($venta->correlativo ?? $venta->id), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
     </div>
 
     <table class="items-table">
@@ -195,7 +195,7 @@
             <tr>
                 <td class="qty-col"><?= $d->cantidad ?></td>
                 <td class="desc-col">
-                    <span class="prod-name"><?= $d->nombre ?></span>
+                    <span class="prod-name"><?= htmlspecialchars((string)$d->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                     <?php if(!empty($d->notas_agrupadas)): 
                         // Ordenar: Sopa -> Entrada -> Segundos (Resto)
                         uksort($d->notas_agrupadas, function($a, $b) {
@@ -212,7 +212,7 @@
                         });
                         foreach($d->notas_agrupadas as $nota => $cant): 
                     ?>
-                            <span class="prod-detail">- <?= $cant ?> <?= $nota ?></span>
+                            <span class="prod-detail">- <?= (int)$cant ?> <?= htmlspecialchars((string)$nota, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </td>

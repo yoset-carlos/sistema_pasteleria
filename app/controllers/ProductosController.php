@@ -4,6 +4,7 @@
 require_once APP_PATH . '/core/Auth.php';
 require_once APP_PATH . '/models/Producto.php';
 require_once APP_PATH . '/core/Csrf.php';
+require_once APP_PATH . '/core/ImageUpload.php';
 
 class ProductosController extends Controller {
 
@@ -18,7 +19,7 @@ class ProductosController extends Controller {
     public function index() {
         $model = new Producto();
         $productos = $model->getAllActive(); 
-        $this->view('productos/index', ['productos' => $productos]);
+        $this->view(Auth::hasModuleAccess('inventario.acceso') ? 'inventario/index' : 'productos/index', ['productos' => $productos]);
     }
 
     public function crear() {
@@ -30,6 +31,7 @@ class ProductosController extends Controller {
 
     public function guardar() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            Csrf::verify($_POST['csrf_token'] ?? '');
             // Validaciones básicas
             if (empty($_POST['nombre']) || empty($_POST['categoria_id']) || empty($_POST['precio_venta'])) {
                 $this->redirect('productos/crear?error=campos_vacios');
@@ -45,20 +47,15 @@ class ProductosController extends Controller {
                 'control_stock' => $_POST['control_stock'], // MANUAL, RECETA, NINGUNO
                 'stock_minimo' => str_replace(',', '.', $_POST['stock_minimo']),
                 'stock_actual' => ($_POST['control_stock'] === 'MANUAL') ? str_replace(',', '.', ($_POST['stock_inicial'] ?? 0)) : 0,
-                'es_fraccionable' => isset($_POST['es_fraccionable']) ? 1 : 0,
-                'fracciones_total' => $_POST['fracciones_total'] ?? 1,
-                'precio_fraccion' => str_replace(',', '.', ($_POST['precio_fraccion'] ?? 0.00)), 
                 'config_menu' => $_POST['config_menu'] ?? 'NINGUNO',
                 'imagen' => null 
             ];
 
-            // Manejo de Imagen (Básico)
-            if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
-                $ext = pathinfo($_FILES['imagen']['name'], PATHINFO_EXTENSION);
-                $filename = 'assets/img/prod_' . time() . '.' . $ext;
-                $target = PUBLIC_PATH . '/' . $filename;
-                if(move_uploaded_file($_FILES['imagen']['tmp_name'], $target)) {
-                    $data['imagen'] = $filename;
+            if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
+                try {
+                    $data['imagen'] = ImageUpload::store($_FILES['imagen'], 'prod');
+                } catch (Throwable $e) {
+                    $this->redirect('productos/crear?error=imagen_invalida');
                 }
             }
 
@@ -74,6 +71,8 @@ class ProductosController extends Controller {
     }
 
     public function eliminar($id) {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); exit('Método no permitido.'); }
+        Csrf::verify($_POST['csrf_token'] ?? '');
         $model = new Producto();
         if ($model->delete($id)) {
             $this->redirect('productos?success=eliminado');
@@ -99,17 +98,7 @@ class ProductosController extends Controller {
     }
 
     public function actualizar() {
-        // Log de emergencia directo a archivo
-        $logFile = 'C:/xampp/htdocs/sistema/debug_actualizar.txt';
-        file_put_contents($logFile, date('Y-m-d H:i:s') . " - ACTUALIZAR LLAMADO\n", FILE_APPEND);
-        file_put_contents($logFile, "REQUEST_METHOD: " . $_SERVER['REQUEST_METHOD'] . "\n", FILE_APPEND);
-        file_put_contents($logFile, "POST: " . print_r($_POST, true) . "\n", FILE_APPEND);
-        
-        error_log("=== ACTUALIZAR PRODUCTO INICIADO ===");
-        error_log("REQUEST_METHOD: " . $_SERVER['REQUEST_METHOD']);
-        
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            error_log("POST recibido. Datos: " . print_r($_POST, true));
             
             try {
                 // Verificar CSRF
@@ -143,24 +132,12 @@ class ProductosController extends Controller {
                     'control_stock' => $_POST['control_stock'],
                     'stock_minimo' => str_replace(',', '.', $_POST['stock_minimo']),
                     'stock_actual' => $productoAnterior->stock_actual, // MANTENER ANTERIOR
-                    'es_fraccionable' => isset($_POST['es_fraccionable']) ? 1 : 0,
-                    'fracciones_total' => $_POST['fracciones_total'] ?? 1,
-                    'precio_fraccion' => str_replace(',', '.', ($_POST['precio_fraccion'] ?? 0.00)), 
                     'config_menu' => $_POST['config_menu'] ?? 'NINGUNO',
                     'imagen' => null
                 ];
                 
-                error_log("Datos preparados para actualizar: " . print_r($data, true));
-
-                if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] === UPLOAD_ERR_OK) {
-                    error_log("Procesando imagen subida");
-                    $ext = pathinfo($_FILES['imagen']['name'], PATHINFO_EXTENSION);
-                    $filename = 'assets/img/prod_' . time() . '.' . $ext;
-                    $target = PUBLIC_PATH . '/' . $filename;
-                    if(move_uploaded_file($_FILES['imagen']['tmp_name'], $target)) {
-                        $data['imagen'] = $filename;
-                        error_log("Imagen guardada: " . $filename);
-                    }
+                if (isset($_FILES['imagen']) && $_FILES['imagen']['error'] !== UPLOAD_ERR_NO_FILE) {
+                    $data['imagen'] = ImageUpload::store($_FILES['imagen'], 'prod');
                 }
 
                 // $model y $productoAnterior ya definidos arriba
@@ -203,7 +180,7 @@ class ProductosController extends Controller {
             } catch (Exception $e) {
                 error_log("EXCEPCIÓN en actualizar: " . $e->getMessage());
                 error_log("Stack trace: " . $e->getTraceAsString());
-                $this->redirect('productos/editar/' . $id . '?error=' . urlencode($e->getMessage()));
+                $this->redirect('productos/editar/' . $id . '?error=actualizacion_fallida');
             }
         } else {
             error_log("No es POST request");

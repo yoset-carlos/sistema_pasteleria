@@ -5,6 +5,8 @@ require_once APP_PATH . '/core/Auth.php';
 require_once APP_PATH . '/models/Configuracion.php';
 require_once APP_PATH . '/core/Audit.php';
 require_once APP_PATH . '/core/Csrf.php';
+require_once APP_PATH . '/core/ImageUpload.php';
+require_once APP_PATH . '/Services/TotpService.php';
 
 class ConfiguracionController extends Controller {
 
@@ -16,12 +18,26 @@ class ConfiguracionController extends Controller {
         $model = new Configuracion();
         $config = $model->get();
         
-        $this->view('configuracion/index', ['config' => $config]);
+        $this->view('configuracion/index', ['config' => $config, 'totpDisponible' => TotpService::isAvailable()]);
+    }
+
+    public function totp() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); exit('Método no permitido.'); }
+        Csrf::verify($_POST['csrf_token'] ?? '');
+        $activar = isset($_POST['totp_disponible']);
+        if ($activar) TotpService::ensureKey();
+        $stmt = Database::getInstance()->prepare('UPDATE configuracion SET totp_disponible = ? WHERE id = 1');
+        $stmt->execute([$activar ? 1 : 0]);
+        Audit::log('CONFIG_2FA', 'configuracion', 1, $activar ? '2FA disponible' : '2FA desactivado');
+        $this->redirect('configuracion?success=guardado');
     }
 
     public function update() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Csrf::verify($_POST['csrf_token']);
+
+            $model = new Configuracion();
+            $current = $model->get();
 
             $data = [
                 'empresa_nombre' => trim($_POST['empresa_nombre']),
@@ -31,22 +47,20 @@ class ConfiguracionController extends Controller {
                 'email' => trim($_POST['email']),
                 'igv_porcentaje' => floatval($_POST['igv_porcentaje']),
                 'impuesto_incluido' => isset($_POST['impuesto_incluido']) ? 1 : 0,
-                'sunat_api_url' => trim($_POST['sunat_api_url'] ?? ''),
-                'sunat_api_key' => trim($_POST['sunat_api_key'] ?? ''),
-                'sunat_api_secret' => trim($_POST['sunat_api_secret'] ?? ''),
-                'factiliza_api_token' => trim($_POST['factiliza_api_token'] ?? '')
+                'sunat_api_url' => $current->sunat_api_url ?? '',
+                'sunat_api_key' => $current->sunat_api_key ?? '',
+                'sunat_api_secret' => $current->sunat_api_secret ?? '',
+                'factiliza_api_token' => $current->factiliza_api_token ?? ''
             ];
             
-            // Manejo de logo (básico)
-            if (!empty($_FILES['logo']['name'])) {
-                $target_dir = ROOT_PATH . "/public/assets/img/";
-                $filename = "logo_" . time() . ".png";
-                if (move_uploaded_file($_FILES['logo']['tmp_name'], $target_dir . $filename)) {
-                    $data['logo_path'] = 'assets/img/' . $filename;
+            if (isset($_FILES['logo']) && $_FILES['logo']['error'] !== UPLOAD_ERR_NO_FILE) {
+                try {
+                    $data['logo_path'] = ImageUpload::store($_FILES['logo'], 'logo');
+                } catch (Throwable $e) {
+                    $this->redirect('configuracion?error=imagen_invalida');
                 }
             }
 
-            $model = new Configuracion();
             if ($model->update($data)) {
                 Audit::log('CONFIG', 'configuracion', 1, 'Actualización de datos de empresa');
                 $this->redirect('configuracion?success=guardado');
@@ -57,9 +71,13 @@ class ConfiguracionController extends Controller {
     }
 
     public function probar_conexion() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            $this->json(['success' => false, 'error' => 'Método no permitido.']);
+        }
             $json = file_get_contents('php://input');
             $input = json_decode($json, true);
+            Csrf::verifyJson($input);
             
             $url = $input['sunat_api_url'] ?? $_POST['sunat_api_url'] ?? '';
             $key = $input['sunat_api_key'] ?? $_POST['sunat_api_key'] ?? '';
@@ -67,6 +85,12 @@ class ConfiguracionController extends Controller {
             
             if (empty($url) || empty($key) || empty($secret)) {
                 $this->json(['success' => false, 'error' => 'Faltan campos requeridos para la prueba.']);
+                return;
+            }
+            $parsedUrl = parse_url($url);
+            if (!is_array($parsedUrl) || ($parsedUrl['scheme'] ?? '') !== 'https'
+                || empty($parsedUrl['host']) || isset($parsedUrl['user']) || isset($parsedUrl['pass'])) {
+                $this->json(['success' => false, 'error' => 'La URL de la API debe usar HTTPS y un host válido.']);
                 return;
             }
             
@@ -82,10 +106,9 @@ class ConfiguracionController extends Controller {
             } else {
                 $this->json([
                     'success' => false,
-                    'error' => $response['message'] ?? 'Error de conexión con la API de SUNAT.'
+                    'error' => 'No se pudo conectar con la API. Revisa la URL y las credenciales.'
                 ]);
             }
-        }
     }
 
     public function api() {

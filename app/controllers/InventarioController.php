@@ -10,13 +10,20 @@ class InventarioController extends Controller {
 
     public function __construct() {
         Session::requireLogin();
-        Auth::requireRole(['ADMIN', 'CAJERO']); // Permitir que el cajero gestione stock/ajustes
+        Auth::requireModuleAccess('inventario.acceso');
     }
 
     public function index() {
         $prodModel = new Producto();
-        // Obtener todos los productos para gestionar inventario/fraccionamiento
+        // Obtener todos los productos para gestionar inventario
         $productos = $prodModel->getAllActive();
+        usort($productos, function ($a, $b) {
+            $prioridad = function ($producto) {
+                if ($producto->control_stock !== 'MANUAL') return 2;
+                return (float)$producto->stock_actual <= (float)$producto->stock_minimo ? 0 : 1;
+            };
+            return ($prioridad($a) <=> $prioridad($b)) ?: strcasecmp($a->nombre, $b->nombre);
+        });
         
         $this->view('inventario/index', ['productos' => $productos]);
     }
@@ -101,63 +108,4 @@ class InventarioController extends Controller {
         ]);
     }
 
-    public function fraccionar() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            Csrf::verify($_POST['csrf_token']);
-
-            $id_origen = $_POST['producto_origen_id'];
-            $id_destino = $_POST['producto_destino_id'];
-            $cantidad_resultado = floatval($_POST['cantidad_fracciones']);
-            $precio_nuevo = floatval($_POST['precio_fraccion']);
-
-            if ($id_origen == $id_destino) {
-                $this->redirect('inventario?error=producto_igual');
-                return;
-            }
-
-            if ($cantidad_resultado <= 0) {
-                $this->redirect('inventario?error=cantidad_invalida');
-                return;
-            }
-
-            $prodModel = new Producto();
-            $db = Database::getInstance();
-
-            try {
-                $db->beginTransaction();
-
-                // 1. Descontar 1 unidad del producto origen (La Torta)
-                $prodModel->registrarMovimiento(
-                    $id_origen,
-                    1,
-                    'SALIDA',
-                    'AJUSTE', // Usamos AJUSTE o PRODUCCION
-                    Session::get('user_id'),
-                    null
-                );
-
-                // 2. Aumentar X unidades al producto destino (Las Porciones)
-                $prodModel->registrarMovimiento(
-                    $id_destino,
-                    $cantidad_resultado,
-                    'ENTRADA',
-                    'PRODUCCION',
-                    Session::get('user_id'),
-                    null
-                );
-
-                // 3. Actualizar el precio del producto destino si se especificó
-                if ($precio_nuevo > 0) {
-                    $prodModel->updatePrice($id_destino, $precio_nuevo);
-                }
-
-                $db->commit();
-                $this->redirect('inventario?success=fraccionamiento_ok');
-
-            } catch (Exception $e) {
-                $db->rollBack();
-                $this->redirect('inventario?error=error_db');
-            }
-        }
-    }
 }

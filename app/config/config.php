@@ -8,16 +8,13 @@ $basePath = isset($_SERVER['SCRIPT_NAME']) ? rtrim(dirname($_SERVER['SCRIPT_NAME
 define('BASE_URL', $protocol . '://' . $host . $basePath);
 
 // Base de datos
-$env = static function (string $name, string $default = ''): string {
-    $value = getenv($name);
-    return $value === false ? $default : $value;
-};
-
-define('DB_HOST', $env('DB_HOST', 'localhost'));
-define('DB_USER', $env('DB_USER', 'root'));
-define('DB_PASS', $env('DB_PASS'));
-define('DB_NAME', $env('DB_NAME', 'venami'));
-define('DB_CHARSET', $env('DB_CHARSET', 'utf8mb4'));
+$localSecrets = is_file(__DIR__ . '/secrets.local.php')
+    ? require __DIR__ . '/secrets.local.php' : [];
+foreach (['DB_HOST', 'DB_USER', 'DB_PASS', 'DB_NAME', 'SUNAT_API_URL', 'SUNAT_API_KEY', 'SUNAT_API_SECRET', 'SUNAT_API_TOKEN', 'FACTILIZA_API_URL', 'FACTILIZA_API_TOKEN'] as $name) {
+    $fromEnvironment = getenv($name);
+    define($name, $fromEnvironment !== false ? $fromEnvironment : ($localSecrets[$name] ?? ''));
+}
+define('DB_CHARSET', 'utf8mb4');
 
 // Zona horaria
 date_default_timezone_set('America/Lima');
@@ -30,17 +27,11 @@ define('PUBLIC_PATH', ROOT_PATH . '/public');
 
 // Configuración API SUNAT (Facturación electrónica - Kodevo)
 // URL base de la API
-define('SUNAT_API_URL', 'https://api.adminsaunatropical.com/api/v1');
 
 // Autenticación: X-Api-Key + X-Api-Secret (NO Bearer Token)
-define('SUNAT_API_KEY',    $env('SUNAT_API_KEY'));
-define('SUNAT_API_SECRET', $env('SUNAT_API_SECRET'));
 
 // (Mantenemos el token viejo como fallback temporal durante la migración)
-define('SUNAT_API_TOKEN', $env('SUNAT_API_TOKEN'));
 
 define('SUNAT_COMPANY_ID', 1); // ID de la empresa en la API
 
 // Configuración API Factiliza (DNI/RUC)
-define('FACTILIZA_API_URL',   'https://api.factiliza.com/v1');
-define('FACTILIZA_API_TOKEN', $env('FACTILIZA_API_TOKEN'));

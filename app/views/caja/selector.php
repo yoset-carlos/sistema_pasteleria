@@ -16,7 +16,7 @@
                         <div class="mb-3">
                             <i class="bi bi-safe2 text-<?= isset($sesiones[$c->id]) ? 'success' : 'secondary' ?>" style="font-size: 4rem;"></i>
                         </div>
-                        <h3 class="card-title"><?= $c->nombre ?></h3>
+                        <h3 class="card-title"><?= htmlspecialchars((string)$c->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h3>
                         
                         <?php if (isset($sesiones[$c->id])): ?>
                             <?php $s = $sesiones[$c->id]; ?>
@@ -28,20 +28,14 @@
                                 Apertura: <?= date('H:i', strtotime($s->fecha_apertura)) ?><br>
                                 Responsable: <?= htmlspecialchars($s->usuario_nombre, ENT_QUOTES, 'UTF-8') ?>
                             </p>
-                            <?php if ((int)$s->usuario_id === (int)Session::get('user_id')): ?>
-                                <a href="<?= BASE_URL ?>/caja?caja_id=<?= $c->id ?>" class="btn btn-primary w-100 btn-lg mt-2">
-                                    GESTIONAR CAJA
-                                </a>
-                            <?php else: ?>
+                            <?php if ((int)$s->usuario_id !== (int)Session::get('user_id')): ?>
                                 <div class="alert alert-info py-2 mb-2 small">
-                                    Esta caja tiene una sesión activa a cargo de otro usuario.
+                                    Esta caja está a cargo de otro usuario. Puedes consultar su actividad sin cerrar el turno.
                                 </div>
-                                <?php if (strtoupper(Session::get('user_role')) === 'ADMIN'): ?>
-                                    <a href="<?= BASE_URL ?>/caja/preparar_cierre?sesion_id=<?= (int)$s->id ?>" class="btn btn-danger w-100 mt-2">
-                                        CERRAR CAJA
-                                    </a>
-                                <?php endif; ?>
                             <?php endif; ?>
+                            <a href="<?= BASE_URL ?>/caja?caja_id=<?= $c->id ?>" class="btn btn-primary w-100 btn-lg mt-2">
+                                <i class="bi bi-eye-fill me-2" aria-hidden="true"></i> VER CAJA
+                            </a>
                             <?php if (strtoupper(Session::get('user_role')) === 'ADMIN'): ?>
                                 <div class="mt-2">
                                     <a href="<?= BASE_URL ?>/caja/historial?caja_id=<?= $c->id ?>" class="btn btn-link text-secondary text-decoration-none">

@@ -1,4 +1,18 @@
+<?php
+require APP_PATH . '/views/dashboard/myn_index.php';
+return;
+?>
 <?php require_once APP_PATH . '/views/layouts/header.php'; ?>
+
+<?php if(($_GET['error'] ?? '') === 'acceso_denegado'): ?>
+    <div class="container-fluid mt-3" style="position: relative; z-index: 2;">
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-shield-exclamation me-2" aria-hidden="true"></i>
+            <strong>Tu sesión continúa activa.</strong> Esta opción requiere permisos de administrador.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar aviso"></button>
+        </div>
+    </div>
+<?php endif; ?>
 
 <!-- Fondo Hero Pro con URL Absoluta -->
 <style>

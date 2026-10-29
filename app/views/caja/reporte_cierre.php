@@ -1,9 +1,11 @@
 <?php require_once APP_PATH . '/views/layouts/header.php'; ?>
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/caja.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/caja.css') ?>">
 
-<div class="container mt-4">
+<div class="container caja-reporte mt-4">
     <div class="card shadow border-top border-4 border-<?= $sesion->diferencia == 0 ? 'success' : ($sesion->diferencia > 0 ? 'info' : 'danger') ?>">
         <div class="card-body text-center p-5">
-            <h2 class="mb-4">Resumen de Cierre de Caja</h2>
+            <h1 class="h2 mb-1">Rendición de caja completada</h1>
+            <p class="text-muted mb-4"><?= htmlspecialchars((string)$sesion->caja_nombre, ENT_QUOTES, 'UTF-8') ?> · sesión #<?= (int)$sesion->id ?> · <?= date('d/m/Y H:i', strtotime($sesion->fecha_cierre)) ?></p>
             
             <div class="row justify-content-center mb-4">
                 <div class="col-md-3">
@@ -30,6 +32,8 @@
             </div>
 
             <hr>
+
+            <p class="text-start text-muted small">Esta rendición corresponde solo al turno de esta caja. No incluye boletas ni facturas emitidas fuera de caja.</p>
 
             <div class="row text-start mb-4">
                 <div class="col-md-6">
@@ -90,7 +94,7 @@
 
             <div class="mt-4 no-print">
                 <button onclick="window.print()" class="btn btn-outline-dark me-2"><i class="bi bi-printer"></i> Imprimir Reporte</button>
-                <a href="<?= BASE_URL ?>/dashboard" class="btn btn-primary">Volver al Dashboard</a>
+                <a href="<?= BASE_URL ?>/caja" class="btn btn-primary">Volver a cajas</a>
             </div>
         </div>
     </div>

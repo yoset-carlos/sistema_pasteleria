@@ -2,6 +2,26 @@
 // app/models/Reporte.php
 
 class Reporte extends Model {
+
+    public function getResumenVentasPorOrigen($desde, $hasta, $cajaId = null) {
+        $sql = "SELECT CASE WHEN v.origen = 'EXTERNA' THEN 'EXTERNA' ELSE 'POS' END AS origen,
+                       COUNT(*) AS cantidad, COALESCE(SUM(v.total), 0) AS total
+                FROM ventas v
+                WHERE v.estado = 'PAGADA' AND DATE(v.fecha_emision) BETWEEN ? AND ?";
+        $params = [$desde, $hasta];
+        if ($cajaId) {
+            $sql .= " AND v.caja_sesion_id IN (SELECT id FROM caja_sesiones WHERE caja_id = ?)";
+            $params[] = $cajaId;
+        }
+        $sql .= " GROUP BY CASE WHEN v.origen = 'EXTERNA' THEN 'EXTERNA' ELSE 'POS' END";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        $resumen = ['POS' => ['cantidad' => 0, 'total' => 0.0], 'EXTERNA' => ['cantidad' => 0, 'total' => 0.0]];
+        foreach ($stmt->fetchAll() as $fila) {
+            $resumen[$fila->origen] = ['cantidad' => (int)$fila->cantidad, 'total' => (float)$fila->total];
+        }
+        return $resumen;
+    }
     
     public function getVentasPorDia($desde, $hasta, $cajaId = null) {
         $sql = "SELECT DATE(fecha_emision) as fecha, SUM(v.total) as total 
@@ -36,7 +56,7 @@ class Reporte extends Model {
     }
 
     public function getDetalleVentas($desde, $hasta, $cajaId = null) {
-        $sql = "SELECT v.id, v.fecha_emision, v.cliente_nombre, v.total, v.tipo_comprobante, v.correlativo, u.usuario as vendedor 
+        $sql = "SELECT v.id, v.fecha_emision, v.cliente_nombre, v.total, v.tipo_comprobante, v.correlativo, v.origen, v.sunat_estado, u.usuario as vendedor 
                 FROM ventas v 
                 JOIN usuarios u ON v.usuario_id = u.id
                 WHERE v.estado = 'PAGADA' AND DATE(v.fecha_emision) BETWEEN ? AND ?";

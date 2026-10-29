@@ -1,8 +1,5 @@
-<?php require_once APP_PATH . '/views/layouts/header.php'; 
-// Calcular total actual en caja (Efectivo)
-$efectivoVentas = $resumen['EFECTIVO']['total'] ?? 0;
-$saldoActual = $sesion->monto_inicial + $sesion->total_ingresos - $sesion->total_egresos + $efectivoVentas;
-?>
+<?php require_once APP_PATH . '/views/layouts/header.php'; ?>
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/caja.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/caja.css') ?>">
 
 <div class="container mt-4">
     
@@ -33,10 +30,10 @@ $saldoActual = $sesion->monto_inicial + $sesion->total_ingresos - $sesion->total
             <div class="d-flex align-items-center">
                 <i class="bi bi-info-square-fill fs-3 me-3"></i>
                 <div>
-                    <h6 class="mb-0 fw-bold">Atención: Tienes otras cajas abiertas</h6>
-                    <small>Recuerda que los totales son independientes por cada caja. 
+                    <h6 class="mb-0 fw-bold">Otras cajas abiertas</h6>
+                    <small>Los totales son independientes por cada caja. 
                         <?php foreach($otrasSesiones as $os): ?>
-                            <a href="<?= BASE_URL ?>/caja?caja_id=<?= $os->caja_id ?>" class="badge bg-dark text-decoration-none ms-1">Ver <?= $os->caja_nombre ?></a>
+                            <a href="<?= BASE_URL ?>/caja?caja_id=<?= (int)$os->caja_id ?>" class="badge bg-dark text-decoration-none ms-1">Ver <?= htmlspecialchars((string)$os->caja_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
                         <?php endforeach; ?>
                     </small>
                 </div>
@@ -44,178 +41,37 @@ $saldoActual = $sesion->monto_inicial + $sesion->total_ingresos - $sesion->total
         </div>
     <?php endif; ?>
     
-    <!-- Encabezado -->
-    <div class="row mb-4 align-items-center">
-        <div class="col-md-8">
-            <h2><i class="bi bi-cash-stack text-success"></i> <?= $sesion->caja_nombre ?></h2>
-            <p class="text-muted mb-0">Sesión #<?= $sesion->id ?> | Apertura: <?= date('d/m/Y H:i', strtotime($sesion->fecha_apertura)) ?></p>
-        </div>
-        <div class="col-md-4 text-end">
-            <a href="<?= BASE_URL ?>/caja/historial" class="btn btn-outline-secondary mb-2">
-                <i class="bi bi-clock-history"></i> Historial
-            </a>
-            <div class="d-flex justify-content-end gap-4">
-                <div class="text-end">
-                    <small class="text-muted d-block">Monto Inicial</small>
-                    <h4 class="text-primary mb-0 fw-bold">S/ <?= number_format($sesion->monto_inicial, 2) ?></h4>
-                </div>
-                <!-- Separador vertical visual opcional
-                <div style="border-left: 1px solid #ddd; margin: 0 10px;"></div>
-                -->
-                <div class="text-end">
-                    <small class="text-muted d-block">Efectivo en Caja</small>
-                    <h3 class="text-success mb-0 fw-bold">S/ <?= number_format($saldoActual, 2) ?></h3>
-                </div>
+    <section class="caja-focus" aria-labelledby="cajaTitulo">
+        <div class="caja-focus__head">
+            <div>
+                <p class="caja-focus__eyebrow">Turno abierto · sesión #<?= (int)$sesion->id ?></p>
+                <h1 id="cajaTitulo"><?= htmlspecialchars((string)$sesion->caja_nombre, ENT_QUOTES, 'UTF-8') ?></h1>
+                <p>Desde <?= date('d/m/Y H:i', strtotime($sesion->fecha_apertura)) ?> · Responsable: <?= htmlspecialchars((string)($sesion->usuario_nombre ?? 'Sin asignar'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
+            <a href="<?= BASE_URL ?>/caja/historial" class="btn btn-outline-secondary"><i class="bi bi-clock-history" aria-hidden="true"></i> Historial</a>
         </div>
-    </div>
-
-    <!-- Botones de Acción (ARRIBA) -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="d-flex gap-3">
-                <a href="<?= BASE_URL ?>/caja/nuevo_movimiento/INGRESO?sesion_id=<?= $sesion->id ?>" class="btn btn-success btn-lg flex-fill py-3 shadow-sm">
-                    <i class="bi bi-plus-circle-fill me-2" style="font-size: 1.3rem;"></i>
-                    <span class="fw-bold">Entrada Dinero</span>
-                </a>
-                <a href="<?= BASE_URL ?>/caja/nuevo_movimiento/EGRESO?sesion_id=<?= $sesion->id ?>" class="btn btn-danger btn-lg flex-fill py-3 shadow-sm">
-                    <i class="bi bi-dash-circle-fill me-2" style="font-size: 1.3rem;"></i>
-                    <span class="fw-bold">Salida / Gasto</span>
-                </a>
-            </div>
+        <div class="caja-focus__amounts">
+            <div class="caja-focus__primary"><span>Efectivo esperado para rendir</span><strong>S/ <?= number_format($rendicion['esperado'], 2) ?></strong><small>Inicial + ventas en efectivo + ingresos − salidas</small></div>
+            <div><span>Ventas del turno</span><strong>S/ <?= number_format($rendicion['total_ventas'], 2) ?></strong><small>Todos los medios de pago</small></div>
+            <div><span>Pagos no efectivos</span><strong>S/ <?= number_format($rendicion['ventas_no_efectivo'], 2) ?></strong><small>No forman parte del efectivo físico</small></div>
         </div>
-    </div>
-
-    <!-- NUEVA SECCIÓN: Resumen Actual de Caja -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="card shadow border-0">
-                <div class="card-header bg-light border-bottom">
-                    <h5 class="mb-0"><i class="bi bi-pie-chart-fill text-primary"></i> Resumen del Día</h5>
-                </div>
-                <div class="card-body p-4">
-                    <?php 
-                    // Calcular contadores
-                    $totalDigital = 0;
-                    $yapeCount = 0;
-                    $yaped = 0;
-                    $efectivoCount = 0;
-                    
-                    foreach($resumen as $metodo => $info) {
-                        $monto = $info['total'];
-                        $cant = $info['cantidad'];
-                        
-                        if(strtoupper($metodo) === 'YAPE' || strtoupper($metodo) === 'PLIN' || strtoupper($metodo) === 'TARJETA') {
-                            $totalDigital += $monto;
-                            $yapeCount += $cant;
-                        } elseif(strtoupper($metodo) === 'EFECTIVO') {
-                            $efectivoCount = $cant;
-                        }
-                    }
-                    
-                    $totalVendido = array_sum(array_column($ventas, 'total'));
-                    ?>
-                    
-                    <!-- Cards de Métodos de Pago -->
-                    <div class="row g-3 mb-4">
-                        <!-- Card Efectivo -->
-                        <div class="col-md-6">
-                            <div class="card border-0 shadow-sm h-100" style="border-left: 5px solid #4CAF50 !important;">
-                                <div class="card-body text-center py-4">
-                                    <div class="mb-2">
-                                        <i class="bi bi-cash-stack text-success" style="font-size: 2.5rem;"></i>
-                                    </div>
-                                    <h6 class="text-muted text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 1px;">Efectivo</h6>
-                                    <h2 class="fw-bold text-success mb-2" style="font-size: 2.5rem;">S/ <?= number_format($efectivoVentas, 2) ?></h2>
-                                    <p class="text-muted mb-0"><i class="bi bi-receipt"></i> <?= $efectivoCount ?> ventas</p>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Card Yape -->
-                        <div class="col-md-6">
-                            <div class="card border-0 shadow-sm h-100" style="border-left: 5px solid #9C27B0 !important;">
-                                <div class="card-body text-center py-4">
-                                    <div class="mb-2">
-                                        <i class="bi bi-phone-fill" style="font-size: 2.5rem; color: #9C27B0;"></i>
-                                    </div>
-                                    <h6 class="text-muted text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 1px;">Yape</h6>
-                                    <h2 class="fw-bold mb-2" style="font-size: 2.5rem; color: #9C27B0;">S/ <?= number_format($totalDigital, 2) ?></h2>
-                                    <p class="text-muted mb-0"><i class="bi bi-receipt"></i> <?= $yapeCount ?> ventas</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Card Total Vendido -->
-                    <div class="row mb-4">
-                        <div class="col-12">
-                            <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #FFF9C4 0%, #FFF59D 100%);">
-                                <div class="card-body text-center py-3">
-                                    <div class="d-flex justify-content-center align-items-center gap-3">
-                                        <i class="bi bi-wallet2-fill" style="font-size: 2rem; color: #F57C00;"></i>
-                                        <div>
-                                            <h6 class="text-uppercase mb-1" style="font-size: 0.8rem; color: #666; letter-spacing: 1px;">Total Vendido Hoy</h6>
-                                            <h3 class="fw-bold mb-0" style="color: #E65100;">S/ <?= number_format($totalVendido, 2) ?></h3>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Desglose Detallado de Efectivo (Colapsable) -->
-                    <div class="accordion" id="detalleEfectivo">
-                        <div class="accordion-item border-0 shadow-sm">
-                            <h2 class="accordion-header">
-                                <button class="accordion-button collapsed bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDetalle">
-                                    <i class="bi bi-list-ul me-2"></i> <strong>Detalle de Efectivo en Caja</strong>
-                                </button>
-                            </h2>
-                            <div id="collapseDetalle" class="accordion-collapse collapse" data-bs-parent="#detalleEfectivo">
-                                <div class="accordion-body">
-                                    <table class="table table-sm table-borderless mb-3">
-                                        <tr>
-                                            <td class="text-muted">• Monto Inicial:</td>
-                                            <td class="text-end fw-bold">S/ <?= number_format($sesion->monto_inicial, 2) ?></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="text-muted">• Ventas Efectivo:</td>
-                                            <td class="text-end text-success fw-bold">+S/ <?= number_format($efectivoVentas, 2) ?></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="text-muted">• Ingresos Extra:</td>
-                                            <td class="text-end text-success fw-bold">+S/ <?= number_format($sesion->total_ingresos, 2) ?></td>
-                                        </tr>
-                                        <tr>
-                                            <td class="text-muted">• Egresos/Gastos:</td>
-                                            <td class="text-end text-danger fw-bold">-S/ <?= number_format($sesion->total_egresos, 2) ?></td>
-                                        </tr>
-                                        <tr class="border-top">
-                                            <td class="fw-bold pt-2">✅ DEBE HABER EN CAJA:</td>
-                                            <td class="text-end text-success fw-bold fs-5 pt-2">S/ <?= number_format($saldoActual, 2) ?></td>
-                                        </tr>
-                                    </table>
-                                    
-                                    <div class="alert alert-success mb-0">
-                                        <small><i class="bi bi-info-circle"></i> Este es el dinero físico que debe estar en caja</small>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Mensaje sobre Pagos Digitales -->
-                    <?php if($totalDigital > 0): ?>
-                    <div class="alert alert-info mt-3 mb-0">
-                        <i class="bi bi-exclamation-circle"></i> <strong>Importante:</strong> El dinero de Yape (S/ <?= number_format($totalDigital, 2) ?>) NO está en caja física. Son pagos electrónicos.
-                    </div>
-                    <?php endif; ?>
-                    
-                </div>
-            </div>
+        <div class="caja-focus__breakdown" aria-label="Cálculo del efectivo esperado">
+            <span>Inicial <strong>S/ <?= number_format($rendicion['inicial'], 2) ?></strong></span>
+            <span>Ventas efectivo <strong>+ S/ <?= number_format($rendicion['ventas_efectivo'], 2) ?></strong></span>
+            <span>Ingresos <strong>+ S/ <?= number_format($rendicion['ingresos'], 2) ?></strong></span>
+            <span>Salidas <strong>− S/ <?= number_format($rendicion['egresos'], 2) ?></strong></span>
         </div>
-    </div>
+        <?php if ($puedeGestionar): ?>
+        <div class="caja-focus__actions">
+            <a href="<?= BASE_URL ?>/caja/nuevo_movimiento/INGRESO?sesion_id=<?= (int)$sesion->id ?>" class="btn btn-outline-primary"><i class="bi bi-plus-circle" aria-hidden="true"></i> Registrar ingreso</a>
+            <a href="<?= BASE_URL ?>/caja/nuevo_movimiento/EGRESO?sesion_id=<?= (int)$sesion->id ?>" class="btn btn-outline-primary"><i class="bi bi-dash-circle" aria-hidden="true"></i> Registrar salida</a>
+            <a href="<?= BASE_URL ?>/caja/preparar_cierre?sesion_id=<?= (int)$sesion->id ?>" class="btn btn-primary caja-focus__close"><i class="bi bi-check2-circle" aria-hidden="true"></i> Rendir y cerrar caja</a>
+        </div>
+        <?php else: ?>
+        <p class="caja-focus__readonly">Solo el responsable del turno o un administrador puede registrar movimientos y rendir esta caja.</p>
+        <?php endif; ?>
+        <p class="caja-focus__note">Las ventas emitidas fuera de caja no se incluyen en este turno.</p>
+    </section>
 
     <div class="row">
         <!-- COLUMNA IZQUIERDA: MOVIMIENTOS -->
@@ -224,7 +80,7 @@ $saldoActual = $sesion->monto_inicial + $sesion->total_ingresos - $sesion->total
             <!-- Tabla Ventas del Día -->
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-light">
-                    <h5 class="mb-0"><i class="bi bi-receipt-cutoff"></i> Ventas del Día</h5>
+                    <h5 class="mb-0"><i class="bi bi-receipt-cutoff"></i> Ventas del turno</h5>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover mb-0">
@@ -242,15 +98,17 @@ $saldoActual = $sesion->monto_inicial + $sesion->total_ingresos - $sesion->total
                                 <tr>
                                     <td><?= date('H:i', strtotime($venta->fecha_emision)) ?></td>
                                     <td><span class="badge bg-secondary">#<?= $venta->id ?></span></td>
-                                    <td><?= $venta->cliente_nombre ?></td>
+                                    <td><?= htmlspecialchars((string)$venta->cliente_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                                     <td>
                                         <div class="d-flex justify-content-between align-items-center">
-                                            <small class="text-muted"><?= $venta->metodos_pago ?></small>
+                                            <small class="text-muted"><?= htmlspecialchars((string)$venta->metodos_pago, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small>
+                                            <?php if($puedeGestionar): ?>
                                             <button class="btn btn-sm btn-link text-primary p-0 ms-2" 
-                                                    onclick="editarPago(<?= $venta->id ?>, '<?= $venta->metodos_pago ?>')"
+                                                    onclick="editarPago(<?= (int)$venta->id ?>, <?= htmlspecialchars(json_encode((string)$venta->metodos_pago, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>)"
                                                     title="Corregir Medio de Pago">
                                                 <i class="bi bi-pencil-square"></i>
                                             </button>
+                                            <?php endif; ?>
                                         </div>
                                     </td>
                                     <td class="text-end fw-bold">S/ <?= number_format($venta->total, 2) ?></td>
@@ -298,7 +156,7 @@ $saldoActual = $sesion->monto_inicial + $sesion->total_ingresos - $sesion->total
                                             <?= $mov->tipo ?>
                                         </span>
                                     </td>
-                                    <td><?= $mov->descripcion ?></td>
+                                    <td><?= htmlspecialchars((string)$mov->descripcion, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                                     <td class="text-end fw-bold">S/ <?= number_format($mov->monto, 2) ?></td>
                                 </tr>
                             <?php endforeach; ?>
@@ -333,12 +191,6 @@ $saldoActual = $sesion->monto_inicial + $sesion->total_ingresos - $sesion->total
                 </div>
             </div>
 
-            <!-- Boton Cierre -->
-            <div class="d-grid gap-2">
-                <a href="<?= BASE_URL ?>/caja/preparar_cierre?sesion_id=<?= $sesion->id ?>" class="btn btn-danger btn-lg">
-                    <i class="bi bi-lock-fill"></i> CERRAR CAJA
-                </a>
-            </div>
         </div>
     </div>
 </div>

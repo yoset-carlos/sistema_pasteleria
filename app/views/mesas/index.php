@@ -4,7 +4,7 @@
     <div class="row mb-5 fade-in align-items-end g-3">
         <div class="col-lg-4">
             <h2 class="display-5 fw-bold mb-1" style="color: var(--bakery-chocolate); font-family: 'Playfair Display';">Salón Principal</h2>
-            <p class="text-muted fs-5 mb-0" style="font-family: 'Quicksand';">Gestión de Mesas y Pedidos en Tiempo Real</p>
+            <p class="text-muted fs-5 mb-0" style="font-family: 'Quicksand';">Consulta las mesas y sus pedidos pendientes</p>
         </div>
         
         <div class="col-lg-8">
@@ -29,12 +29,14 @@
 
                 <!-- Acciones -->
                 <div class="d-flex gap-2 ms-auto">
+                    <?php if (Auth::hasRole(['ADMIN', 'CAJERO'])): ?>
                     <button class="btn btn-outline-danger btn-sm rounded-pill px-3 py-2 d-flex align-items-center gap-2 border-opacity-25" data-bs-toggle="modal" data-bs-target="#modalGestionMesas">
-                        <i class="bi bi-trash3 fs-6"></i> <span>Limpiar Mesas</span>
+                        <i class="bi bi-trash3 fs-6"></i> <span>Gestionar mesas</span>
                     </button>
                     <a href="<?= BASE_URL ?>/mesas/crear" class="btn btn-primary rounded-pill px-4 py-2 d-flex align-items-center gap-2 shadow-sm border-0" style="background: linear-gradient(135deg, var(--bakery-pink), var(--bakery-coral));">
                         <i class="bi bi-plus-lg fs-5"></i> <span class="fw-bold">Añadir Mesa</span>
                     </a>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -53,7 +55,24 @@
         </div>
     <?php endif; ?>
 
-    <div class="row g-4">
+    <?php
+    $resumenMesas = ['libre' => 0, 'ocupada' => 0, 'cobrar' => 0, 'otro' => 0];
+    foreach ($mesas as $mesaResumen) {
+        $estadoResumen = strtolower(trim($mesaResumen->estado));
+        $grupoResumen = in_array($estadoResumen, ['por cobrar', 'cobro_pendiente'], true) ? 'cobrar' : (in_array($estadoResumen, ['libre', 'ocupada'], true) ? $estadoResumen : 'otro');
+        $resumenMesas[$grupoResumen]++;
+    }
+    ?>
+    <div class="mesa-filtros mb-4" role="group" aria-label="Filtrar mesas por estado">
+        <button type="button" class="btn btn-sm btn-primary" data-filtro-mesa="todas" aria-pressed="true">Todas <strong><?= count($mesas) ?></strong></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-filtro-mesa="libre" aria-pressed="false">Libres <strong><?= $resumenMesas['libre'] ?></strong></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-filtro-mesa="ocupada" aria-pressed="false">Ocupadas <strong><?= $resumenMesas['ocupada'] ?></strong></button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-filtro-mesa="cobrar" aria-pressed="false">Por cobrar <strong><?= $resumenMesas['cobrar'] ?></strong></button>
+        <span class="small text-muted">Actualiza la página para consultar cambios recientes.</span>
+    </div>
+    <p id="mesasSinResultados" class="text-muted" role="status" hidden>No hay mesas en este estado.</p>
+    <?php if (empty($mesas)): ?><p class="text-muted">Aún no hay mesas. Usa «Añadir mesa» para comenzar.</p><?php endif; ?>
+    <div class="row g-4" id="listadoMesas">
         <?php foreach($mesas as $mesa): ?>
             <?php 
                 // Mapeo de estados a clases visuales
@@ -64,37 +83,23 @@
                     default => 'mesa-libre'
                 };
                 
-                $iconColor = match(strtolower($mesa->estado)) {
-                    'libre' => '#0DCAF0', // Cyan
-                    'ocupada' => '#FF6B6B', // Red
-                    'por cobrar', 'cobro_pendiente' => '#FFC107', // Amber
-                    default => '#0DCAF0'
-                };
             ?>
         
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="card h-100 shadow-sm border-0 mesa-card <?= $estadoClass ?> position-relative" 
-                     onclick="gestionarMesa(<?= $mesa->id ?>)">
+            <div class="col-6 col-md-4 col-lg-3" data-estado-mesa="<?= $estadoClass === 'mesa-cobrar' ? 'cobrar' : ($estadoClass === 'mesa-ocupada' ? 'ocupada' : (strtolower(trim($mesa->estado)) === 'libre' ? 'libre' : 'otro')) ?>">
+                <div class="card h-100 shadow-sm border-0 mesa-card <?= $estadoClass ?> position-relative" role="button" tabindex="0" aria-label="Abrir <?= htmlspecialchars((string)$mesa->nombre, ENT_QUOTES, 'UTF-8') ?>, <?= htmlspecialchars((string)$mesa->estado, ENT_QUOTES, 'UTF-8') ?>"
+                     onclick="gestionarMesa(<?= $mesa->id ?>)" onkeydown="if(event.key === 'Enter' || event.key === ' '){event.preventDefault(); gestionarMesa(<?= $mesa->id ?>);}">
                     
-                    <div class="card-body text-center d-flex flex-column justify-content-center align-items-center p-4">
-                        <!-- 3D Icon Effect -->
-                        <div class="mesa-icon-wrapper mb-3 position-relative">
-                            <img src="<?= BASE_URL ?>/assets/img/mesa_premium.jpg" alt="Mesa" style="width: 100px; height: auto; filter: drop-shadow(4px 8px 12px rgba(0,0,0,0.15));">
-                            <?php if(strtolower($mesa->estado) === 'ocupada'): ?>
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger shadow-sm border border-white" style="font-size: 0.6rem; z-index: 10;">
-                                    <i class="bi bi-person-fill"></i>
-                                </span>
-                            <?php endif; ?>
-                        </div>
+                    <div class="card-body d-flex flex-column justify-content-center align-items-start p-4">
+                        <span class="mesa-state-icon" aria-hidden="true"><i class="bi bi-table"></i></span>
                         
-                        <h4 class="fw-bold mb-1" style="font-family: 'Playfair Display'; color: var(--bakery-chocolate);"><?= $mesa->nombre ?></h4>
+                        <h4 class="fw-bold mb-1"><?= htmlspecialchars((string)$mesa->nombre, ENT_QUOTES, 'UTF-8') ?></h4>
                         
                         <span class="badge rounded-pill fw-bold text-uppercase px-3 py-2 mt-2 status-badge" style="font-size: 0.65rem; letter-spacing: 1px;">
-                            <?= $mesa->estado ?>
+                            <?= htmlspecialchars((string)$mesa->estado, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                         </span>
                         
                         <?php if($mesa->total_consumo > 0): ?>
-                            <div class="mt-3 bg-white px-3 py-1 rounded-pill shadow-sm border border-light-subtle animate-pulse">
+                            <div class="mt-3 bg-white px-3 py-1 rounded-pill border border-light-subtle">
                                 <span class="text-primary fw-bold" style="font-size: 0.85rem;">S/ <?= number_format($mesa->total_consumo, 2) ?></span>
                             </div>
                         <?php endif; ?>
@@ -145,14 +150,14 @@
                     <?php foreach($mesas as $mesa): ?>
                         <div class="list-group-item d-flex justify-content-between align-items-center py-3">
                             <div>
-                                <span class="fw-bold text-dark"><?= $mesa->nombre ?></span>
+                                <span class="fw-bold text-dark"><?= htmlspecialchars((string)$mesa->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                                 <br>
                                 <small class="badge <?= (strtolower($mesa->estado) === 'libre') ? 'bg-light text-success' : 'bg-light text-danger' ?> border mt-1">
-                                    <?= $mesa->estado ?>
+                                    <?= htmlspecialchars((string)$mesa->estado, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                                 </small>
                             </div>
                             <?php if(strtolower($mesa->estado) === 'libre'): ?>
-                                <button class="btn btn-danger btn-sm rounded-pill px-3" onclick="confirmarEliminarMesa(<?= $mesa->id ?>, '<?= $mesa->nombre ?>')">
+                                <button class="btn btn-danger btn-sm rounded-pill px-3" data-nombre="<?= htmlspecialchars((string)$mesa->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" onclick="confirmarEliminarMesa(<?= (int)$mesa->id ?>, this.dataset.nombre)">
                                     <i class="bi bi-trash"></i> Eliminar
                                 </button>
                             <?php else: ?>
@@ -172,6 +177,8 @@
 </div>
 
 <style>
+    .mesa-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .mesa-filtros strong { margin-left: .25rem; }
     /* Estilos Mesas */
     .mesa-card {
         cursor: pointer;
@@ -250,35 +257,64 @@
 </style>
 
 <script>
+const escapeMesaHtml = value => String(value).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
 let itemsMesaActual = [];
 let mesaIdActual = 0;
 
+(() => {
+    const botones = document.querySelectorAll('[data-filtro-mesa]');
+    const mesas = document.querySelectorAll('#listadoMesas [data-estado-mesa]');
+    const vacio = document.getElementById('mesasSinResultados');
+    botones.forEach(boton => boton.addEventListener('click', () => {
+        const filtro = boton.dataset.filtroMesa;
+        let visibles = 0;
+        mesas.forEach(mesa => {
+            const mostrar = filtro === 'todas' || mesa.dataset.estadoMesa === filtro;
+            mesa.hidden = !mostrar;
+            if (mostrar) visibles++;
+        });
+        botones.forEach(otro => {
+            const activo = otro === boton;
+            otro.setAttribute('aria-pressed', String(activo));
+            otro.classList.toggle('btn-primary', activo);
+            otro.classList.toggle('btn-outline-secondary', !activo);
+        });
+        vacio.hidden = visibles > 0 || (mesas.length === 0 && filtro === 'todas');
+    }));
+})();
+
 function gestionarMesa(id) {
-    const modal = new bootstrap.Modal(document.getElementById('modalMesa'));
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalMesa'));
     mesaIdActual = id;
+    itemsMesaActual = [];
     document.getElementById('lblMesaNombre').innerText = 'Cargando...';
-    document.getElementById('contenidoMesa').innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+    document.getElementById('contenidoMesa').innerHTML = '<div class="text-center py-5" role="status"><div class="spinner-border text-primary" aria-hidden="true"></div><p class="mt-2">Cargando pedido...</p></div>';
     document.getElementById('btnCobrarParcial').disabled = true;
+    document.getElementById('btnCobrarParcial').style.display = '';
+    document.getElementById('btnAgregar').classList.add('disabled');
     
     document.getElementById('btnAgregar').href = '<?= BASE_URL ?>/pos?mesa_id=' + id;
     
     fetch('<?= BASE_URL ?>/mesas/detalle/' + id)
-        .then(r => r.json())
+        .then(r => { if (!r.ok) throw new Error('No se pudo consultar la mesa'); return r.json(); })
         .then(data => {
+            if (mesaIdActual !== id) return;
+            if (!data.mesa || !Array.isArray(data.items)) throw new Error('Respuesta incompleta');
             document.getElementById('lblMesaNombre').innerText = data.mesa.nombre;
+            document.getElementById('btnAgregar').classList.remove('disabled');
             itemsMesaActual = data.items;
             
             let html = '';
             if (data.items.length > 0) {
-                html += '<div class="alert alert-warning py-2 rounded-pill text-center mb-3"><small>Seleccione los items a cobrar</small></div>';
+                html += '<div class="alert alert-warning py-2 text-center mb-3"><small>Selecciona productos para cobrar una parte. Si no seleccionas ninguno, todo el pedido pasará al cobro.</small></div>';
                 html += '<div class="table-responsive rounded-3 border"><table class="table table-hover align-middle mb-0">';
-                html += '<thead class="table-light"><tr><th width="40" class="text-center"><input type="checkbox" class="form-check-input" onchange="toggleAll(this)"></th><th>Producto</th><th class="text-center">Cant</th><th class="text-end">Total</th><th></th></tr></thead><tbody>';
+                html += '<thead class="table-light"><tr><th width="40" class="text-center"><input type="checkbox" class="form-check-input" aria-label="Seleccionar todos los productos" onchange="toggleAll(this)"></th><th>Producto</th><th class="text-center">Cant</th><th class="text-end">Total</th><th></th></tr></thead><tbody>';
                 let total = 0;
                 
                 data.items.forEach(i => {
                     html += `<tr>
                         <td class="text-center"><input type="checkbox" class="form-check-input chk-item" value="${i.id}" data-monto="${(i.cantidad*i.precio_unitario)}" onchange="checkCobrar()" style="transform: scale(1.2);"></td>
-                        <td><span class="fw-bold text-dark">${i.producto_nombre}</span></td>
+                         <td><span class="fw-bold text-dark">${escapeMesaHtml(i.producto_nombre)}</span></td>
                         <td class="text-center"><span class="badge bg-light text-dark border">${i.cantidad}</span></td>
                         <td class="text-end fw-bold">S/ ${(i.cantidad*i.precio_unitario).toFixed(2)}</td>
                         <td class="text-end" style="width: 50px;">
@@ -295,12 +331,18 @@ function gestionarMesa(id) {
                             <h3 class="text-primary mb-0">S/ ${total.toFixed(2)}</h3>
                          </div>`;
             } else {
-                html = '<div class="text-center py-4 text-muted"><i class="bi bi-cup-hot display-4 d-block mb-3 opacity-25"></i><p>Mesa Disponible</p></div>';
+                html = '<div class="text-center py-4 text-muted"><i class="bi bi-cup-hot display-4 d-block mb-3 opacity-25"></i><p>No hay productos pendientes de cobro.</p></div>';
                 document.getElementById('btnCobrarParcial').style.display = 'none';
             }
             document.getElementById('contenidoMesa').innerHTML = html;
             // Ejecutar checkCobrar para inicializar el botón con el total
             checkCobrar();
+        })
+        .catch(() => {
+            if (mesaIdActual !== id) return;
+            document.getElementById('lblMesaNombre').textContent = 'No se pudo cargar la mesa';
+            document.getElementById('contenidoMesa').textContent = 'Revisa la conexión, cierra esta ventana y vuelve a intentarlo.';
+            document.getElementById('btnCobrarParcial').disabled = true;
         });
 
     modal.show();
@@ -374,7 +416,16 @@ function cobrarSeleccionados() {
 
 function confirmarEliminarMesa(id, nombre) {
     if(confirm('¿Está seguro de eliminar la ' + nombre + '?')) {
-        window.location.href = '<?= BASE_URL ?>/mesas/eliminar/' + id;
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '<?= BASE_URL ?>/mesas/eliminar/' + encodeURIComponent(id);
+        const token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = 'csrf_token';
+        token.value = '<?= Csrf::getToken() ?>';
+        form.appendChild(token);
+        document.body.appendChild(form);
+        form.submit();
     }
 }
 
@@ -384,6 +435,7 @@ function eliminarItemMesa(itemId) {
 
     const formData = new FormData();
     formData.append('motivo', motivo);
+    formData.append('csrf_token', '<?= Csrf::getToken() ?>');
 
     fetch('<?= BASE_URL ?>/mesas/eliminar_item/' + itemId, {
         method: 'POST',

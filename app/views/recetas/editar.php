@@ -8,7 +8,7 @@
                     <h5 class="mb-0">Producto</h5>
                 </div>
                 <div class="card-body text-center">
-                    <h3><?= $producto->nombre ?></h3>
+                    <h3><?= htmlspecialchars((string)$producto->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h3>
                     <p class="text-muted">Precio Venta: S/ <?= number_format($producto->precio_venta, 2) ?></p>
                     <a href="<?= BASE_URL ?>/productos" class="btn btn-outline-secondary btn-sm">Volver</a>
                 </div>
@@ -20,6 +20,7 @@
                 </div>
                 <div class="card-body">
                     <form action="<?= BASE_URL ?>/recetas/agregar" method="POST">
+                        <?= Csrf::input() ?>
                         <input type="hidden" name="producto_id" value="<?= $producto->id ?>">
                         
                         <div class="mb-3">
@@ -27,7 +28,7 @@
                             <select name="insumo_id" class="form-select" required>
                                 <option value="">Seleccione...</option>
                                 <?php foreach($insumos as $i): ?>
-                                    <option value="<?= $i->id ?>"><?= $i->nombre ?> (<?= $i->unidad_medida ?>)</option>
+                                    <option value="<?= (int)$i->id ?>"><?= htmlspecialchars((string)$i->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> (<?= htmlspecialchars((string)$i->unidad_medida, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>)</option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
@@ -67,13 +68,14 @@
                                 $costoTotal += $costoLinea;
                             ?>
                                 <tr>
-                                    <td><?= $ing->nombre ?></td>
-                                    <td><?= floatval($ing->cantidad) ?> <?= $ing->unidad_medida ?></td>
+                                    <td><?= htmlspecialchars((string)$ing->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                    <td><?= floatval($ing->cantidad) ?> <?= htmlspecialchars((string)$ing->unidad_medida, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                                     <td>S/ <?= number_format($costoLinea, 4) ?></td>
                                     <td class="text-end">
-                                        <a href="<?= BASE_URL ?>/recetas/eliminar/<?= $ing->id ?>/<?= $producto->id ?>" class="text-danger">
-                                            <i class="bi bi-trash"></i>
-                                        </a>
+                                        <form action="<?= BASE_URL ?>/recetas/eliminar/<?= (int)$ing->id ?>/<?= (int)$producto->id ?>" method="POST" class="d-inline">
+                                            <?= Csrf::input() ?>
+                                            <button type="submit" class="btn btn-link text-danger p-0" aria-label="Eliminar ingrediente"><i class="bi bi-trash"></i></button>
+                                        </form>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>

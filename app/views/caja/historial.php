@@ -37,7 +37,7 @@
                         <option value="">Todos</option>
                         <?php foreach($usuarios as $user): ?>
                             <option value="<?= $user->id ?>" <?= $filtros['usuario_id'] == $user->id ? 'selected' : '' ?>>
-                                <?= $user->usuario ?>
+                                <?= htmlspecialchars((string)$user->usuario, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -48,7 +48,7 @@
                         <option value="">Todas</option>
                         <?php foreach($cajas as $caja): ?>
                             <option value="<?= $caja->id ?>" <?= $filtros['caja_id'] == $caja->id ? 'selected' : '' ?>>
-                                <?= $caja->nombre ?>
+                                <?= htmlspecialchars((string)$caja->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -87,13 +87,13 @@
                         <?php foreach($historial as $sesion): ?>
                             <tr>
                                 <td class="ps-4 fw-bold">#<?= $sesion->id ?></td>
-                                <td><?= $sesion->caja_nombre ?></td>
+                                <td><?= htmlspecialchars((string)$sesion->caja_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                                 <td>
                                     <div class="d-flex align-items-center">
                                         <div class="avatar-initial rounded-circle bg-light text-primary me-2" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:0.8rem">
                                             <?= strtoupper(substr($sesion->usuario_nombre, 0, 2)) ?>
                                         </div>
-                                        <?= $sesion->usuario_nombre ?>
+                                        <?= htmlspecialchars((string)$sesion->usuario_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                                     </div>
                                 </td>
                                 <td>

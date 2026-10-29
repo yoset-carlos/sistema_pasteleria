@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Ticket #<?= $venta->correlativo ?></title>
+    <title>Ticket #<?= htmlspecialchars((string)$venta->correlativo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
     <style>
         @media print {
             @page { margin: 0; size: 80mm auto; }
@@ -30,7 +30,7 @@
         .footer { margin-top: 15px; text-align: center; font-size: 10px; }
     </style>
 </head>
-<body onload="window.print()">
+<body<?= isset($_GET['embed']) && $_GET['embed'] === '1' ? '' : ' onload="window.print()"' ?>>
 
     <div class="header text-center">
         <?php if($empresa->logo_path): ?>
@@ -38,17 +38,17 @@
         <?php endif; ?>
         <div class="fw-bold fs-14">CORPORACION MW VEN AMI&BOOM AMI E.I.R.L.</div>
         <div>RUC: 20615163059</div>
-        <div><?= $empresa->direccion ?></div>
-        <div>Tel: <?= $empresa->telefono ?></div>
+        <div><?= htmlspecialchars((string)$empresa->direccion, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
+        <div>Tel: <?= htmlspecialchars((string)$empresa->telefono, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
     </div>
 
     <div class="line"></div>
 
     <div>
         Fecha: <?= date('d/m/Y H:i', strtotime($venta->fecha_emision)) ?><br>
-        Ticket: <?= $venta->correlativo ?><br>
-        Cajero: <?= $venta->cajero ?><br>
-        Cliente: <?= $venta->cliente_nombre ?>
+        Ticket: <?= htmlspecialchars((string)$venta->correlativo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><br>
+        Cajero: <?= htmlspecialchars((string)$venta->cajero, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><br>
+        Cliente: <?= htmlspecialchars((string)$venta->cliente_nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
     </div>
 
     <div class="line"></div>
@@ -66,10 +66,10 @@
             <tr>
                 <td><?= $d->cantidad ?></td>
                 <td>
-                    <?= $d->nombre ?>
+                    <?= htmlspecialchars((string)$d->nombre, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                     <?php if(!empty($d->notas)): ?>
                         <div style="font-size: 10px; font-style: italic;">
-                            (<?= $d->notas ?>)
+                            (<?= htmlspecialchars((string)$d->notas, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>)
                         </div>
                     <?php endif; ?>
                 </td>

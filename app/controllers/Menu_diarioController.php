@@ -2,13 +2,14 @@
 // app/controllers/MenuDiarioController.php
 
 require_once APP_PATH . '/core/Auth.php';
+require_once APP_PATH . '/core/Csrf.php';
 require_once APP_PATH . '/models/MenuDiario.php';
 require_once APP_PATH . '/models/Plato.php';
 
 class Menu_diarioController extends Controller {
 
     public function __construct() {
-        Session::requireLogin();
+        Auth::requireRole(['ADMIN', 'CAJERO']);
     }
 
     public function index() {
@@ -26,6 +27,8 @@ class Menu_diarioController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $json = file_get_contents('php://input');
             $data = json_decode($json, true);
+            Auth::requireRole(['ADMIN', 'CAJERO']);
+            Csrf::verifyJson($data);
             
             if (empty($data['tipo']) || empty($data['nombre'])) {
                 $this->json(['success' => false, 'error' => 'Datos incompletos']);
@@ -49,6 +52,8 @@ class Menu_diarioController extends Controller {
          if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $json = file_get_contents('php://input');
             $data = json_decode($json, true);
+            Auth::requireRole(['ADMIN', 'CAJERO']);
+            Csrf::verifyJson($data);
             
             if (empty($data['id'])) {
                 $this->json(['success' => false, 'error' => 'ID requerido']);
@@ -75,6 +80,8 @@ class Menu_diarioController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $json = file_get_contents('php://input');
             $data = json_decode($json, true);
+            Auth::requireRole(['ADMIN', 'CAJERO']);
+            Csrf::verifyJson($data);
             
             if (empty($data['nombre']) || empty($data['tipo'])) {
                 $this->json(['success' => false, 'error' => 'Datos incompletos']);
@@ -94,6 +101,8 @@ class Menu_diarioController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $json = file_get_contents('php://input');
             $data = json_decode($json, true);
+            Auth::requireRole(['ADMIN', 'CAJERO']);
+            Csrf::verifyJson($data);
             
             if (empty($data['id'])) {
                 $this->json(['success' => false, 'error' => 'ID requerido']);

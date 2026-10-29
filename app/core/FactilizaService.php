@@ -21,6 +21,7 @@ class FactilizaService {
         }
         
         $this->apiUrl = defined('FACTILIZA_API_URL') ? FACTILIZA_API_URL : 'https://api.factiliza.com/v1';
+        // Nunca incluir un token de API de respaldo en el código publicado.
         $this->apiToken = $token ?: (defined('FACTILIZA_API_TOKEN') ? FACTILIZA_API_TOKEN : '');
     }
 
@@ -63,8 +64,8 @@ class FactilizaService {
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_SSL_VERIFYPEER => false, // Temporal para pruebas o si el servidor no tiene CA certs
-            CURLOPT_SSL_VERIFYHOST => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
         ];
 
         if ($method === 'POST' || $method === 'PUT') {

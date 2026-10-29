@@ -18,8 +18,7 @@ class MesasController extends Controller {
     }
 
     public function crear() {
-        // Solo permitir crear a ADMIN (opcional, o dejar abierto a CAJERO si se desea)
-        // Auth::requireRole('ADMIN'); 
+        Auth::requireRole(['ADMIN', 'CAJERO']);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Csrf::verify($_POST['csrf_token']);
@@ -59,6 +58,9 @@ class MesasController extends Controller {
         ]);
     }
     public function eliminar($id) {
+        Auth::requireRole(['ADMIN', 'CAJERO']);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); exit('Método no permitido.'); }
+        Csrf::verify($_POST['csrf_token'] ?? '');
         $model = new Mesa();
         if ($model->desactivar($id)) {
             $this->redirect('mesas?success=eliminado');
@@ -69,7 +71,9 @@ class MesasController extends Controller {
 
     // Nuevo método para eliminar item y enviar a papelera
     public function eliminar_item($id) {
+        Auth::requireRole(['ADMIN', 'CAJERO']);
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            Csrf::verify($_POST['csrf_token'] ?? '');
             $motivo = $_POST['motivo'] ?? 'Cancelado por usuario';
             
             try {
@@ -108,7 +112,8 @@ class MesasController extends Controller {
                     $this->json(['success' => false, 'error' => 'Item no encontrado']);
                 }
             } catch (Exception $e) {
-                $this->json(['success' => false, 'error' => $e->getMessage()]);
+                error_log('Error al eliminar item de mesa: ' . $e->getMessage());
+                $this->json(['success' => false, 'error' => 'No se pudo eliminar el item.']);
             }
         }
     }

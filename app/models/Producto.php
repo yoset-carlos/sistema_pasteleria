@@ -40,24 +40,43 @@ class Producto extends Model {
     }
 
     public function registrarMovimiento($productoId, $cantidad, $tipo, $concepto, $usuarioId, $referenciaId = null, $motivo = null) {
+        $ownTransaction = false;
         try {
-            // 1. Obtener stock anterior para el Kardex
-            $stockAnterior = $this->getStock($productoId);
+            if (!in_array($tipo, ['ENTRADA', 'SALIDA'], true) || !is_numeric($cantidad) || (float)$cantidad <= 0) {
+                throw new InvalidArgumentException('Movimiento de inventario inválido.');
+            }
+            if (!$this->db->inTransaction()) {
+                $this->db->beginTransaction();
+                $ownTransaction = true;
+            }
 
-            // 2. Actualizar Producto de forma ATÓMICA
+            // El bloqueo conserva coherentes el stock y el kardex frente a ventas simultáneas.
+            $stmtStock = $this->db->prepare('SELECT stock_actual FROM productos WHERE id = ? FOR UPDATE');
+            $stmtStock->execute([(int)$productoId]);
+            $stockAnterior = $stmtStock->fetchColumn();
+            if ($stockAnterior === false) throw new RuntimeException('Producto no encontrado.');
+            $stockAnterior = (float)$stockAnterior;
+            $cantidad = (float)$cantidad;
+            if ($tipo === 'SALIDA' && $stockAnterior < $cantidad) {
+                throw new RuntimeException('Stock insuficiente.');
+            }
+
+            // 2. Actualizar Producto bajo el mismo bloqueo.
             $this->updateStock($productoId, $cantidad, $tipo);
 
-            // 3. Obtener el nuevo stock resultante para el Kardex
+            // 3. Obtener el nuevo stock resultante para el Kardex.
             $stockNuevo = $this->getStock($productoId);
+            if ($stockNuevo === false) throw new RuntimeException('No se pudo actualizar el stock.');
 
             // 4. Insertar Kardex
-            $sql = "INSERT INTO kardex_productos (producto_id, tipo_movimiento, concepto, cantidad, stock_anterior, stock_nuevo, referencia_id, motivo, usuario_id, fecha) 
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+            $sql = "INSERT INTO kardex_productos (producto_id, tipo_movimiento, concepto, cantidad, stock_anterior, stock_nuevo, referencia_id, usuario_id, fecha) 
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())";
             $stmt = $this->db->prepare($sql);
-            $stmt->execute([$productoId, $tipo, $concepto, $cantidad, $stockAnterior, $stockNuevo, $referenciaId, $motivo, $usuarioId]);
-            
+            $stmt->execute([$productoId, $tipo, $concepto, $cantidad, $stockAnterior, $stockNuevo, $referenciaId, $usuarioId]);
+            if ($ownTransaction) $this->db->commit();
             return true;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
+            if ($ownTransaction && $this->db->inTransaction()) $this->db->rollBack();
             error_log("Error en registrarMovimiento: " . $e->getMessage());
             return false;
         }
@@ -75,8 +94,8 @@ class Producto extends Model {
     }
 
     public function create($data) {
-        $sql = "INSERT INTO productos (categoria_id, codigo, nombre, descripcion, precio_venta, imagen, control_stock, stock_minimo, stock_actual, es_fraccionable, fracciones_total, precio_fraccion, config_menu, estado) 
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)";
+        $sql = "INSERT INTO productos (categoria_id, codigo, nombre, descripcion, precio_venta, imagen, control_stock, stock_minimo, stock_actual, config_menu, estado) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([
             $data['categoria_id'],
@@ -88,9 +107,6 @@ class Producto extends Model {
             $data['control_stock'],
             $data['stock_minimo'] ?? 5.00,
             ($data['control_stock'] === 'MANUAL') ? 0 : ($data['stock_actual'] ?? 0.00), // Si es manual, insertamos 0 y dejamos que el kardex lo actualice
-            $data['es_fraccionable'] ?? 0,
-            $data['fracciones_total'] ?? 1,
-            $data['precio_fraccion'] ?? 0.00,
             $data['config_menu'] ?? 'NINGUNO'
         ]);
         $id = $this->db->lastInsertId();
@@ -123,9 +139,6 @@ class Producto extends Model {
                     control_stock = ?, 
                     stock_minimo = ?,
                     stock_actual = ?,
-                    es_fraccionable = ?,
-                    fracciones_total = ?,
-                    precio_fraccion = ?,
                     config_menu = ?
                     WHERE id = ?";
             
@@ -138,9 +151,6 @@ class Producto extends Model {
                 $data['control_stock'],
                 $data['stock_minimo'] ?? 5,
                 $data['stock_actual'] ?? 0,
-                $data['es_fraccionable'] ?? 0,
-                $data['fracciones_total'] ?? 1,
-                $data['precio_fraccion'] ?? 0.00,
                 $data['config_menu'] ?? 'NINGUNO',
                 $data['id']
             ];

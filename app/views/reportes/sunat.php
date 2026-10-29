@@ -3,28 +3,28 @@
 <style>
 /* ── Variables ───────────────────────────────────────────────── */
 :root {
-  --color-bg:      #f1f5f9;
-  --color-card:    #ffffff;
-  --color-border:  #e2e8f0;
-  --color-text:    #0f172a;
-  --color-muted:   #64748b;
-  --color-accent:  #2563eb;
-  --color-green:   #16a34a;
-  --color-red:     #dc2626;
-  --color-yellow:  #d97706;
-  --color-purple:  #7c3aed;
-  --radius:        0.75rem;
-  --shadow:        0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --color-bg:      var(--myn-bg);
+  --color-card:    var(--myn-surface);
+  --color-border:  var(--myn-border);
+  --color-text:    var(--myn-ink);
+  --color-muted:   var(--myn-muted);
+  --color-accent:  var(--myn-primary);
+  --color-green:   var(--myn-success);
+  --color-red:     var(--myn-danger);
+  --color-yellow:  var(--myn-warning);
+  --color-purple:  var(--myn-info);
+  --radius:        var(--myn-radius);
+  --shadow:        var(--myn-shadow);
 }
 
 /* ── Layout ──────────────────────────────────────────────────── */
-.sn-page { padding: 1.5rem; max-width: 1280px; margin: 0 auto; font-family: 'Inter', system-ui, sans-serif; }
+.sn-page { max-width: 1280px; margin: 0 auto; font-family: var(--font-body); color: var(--myn-ink); }
 .sn-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem; }
-.sn-title { display:flex; align-items:center; gap:.625rem; font-size:1.5rem; font-weight:800; color:var(--color-text); margin:0; }
+.sn-title { display:flex; align-items:center; gap:.625rem; font-size:1.125rem; font-weight:700; color:var(--color-text); margin:0; letter-spacing:-.015em; }
 .sn-title svg { color:var(--color-accent); }
 
 /* ── Cards ───────────────────────────────────────────────────── */
-.sn-card { background:var(--color-card); border:1px solid var(--color-border); border-radius:var(--radius); box-shadow:var(--shadow); }
+.sn-card { background:var(--color-card); border:0; border-radius:var(--radius); box-shadow:var(--shadow); }
 .sn-card-body { padding:1.25rem 1.5rem; }
 
 /* ── Filtros ─────────────────────────────────────────────────── */
@@ -32,18 +32,18 @@
 .sn-filter-group { display:flex; flex-direction:column; gap:.25rem; }
 .sn-label { font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-muted); }
 .sn-input {
-  height:2.375rem; padding:0 .75rem; border:1px solid var(--color-border);
-  border-radius:.5rem; font-size:.875rem; color:var(--color-text);
-  background:#fff; outline:none; transition:border-color .15s;
+  height:2.375rem; padding:0 .75rem; border:1px solid var(--myn-field-border, var(--color-border));
+  border-radius:.45rem; font-size:.875rem; color:var(--color-text);
+  background:var(--myn-field, #eef3f5); outline:none; transition:border-color .15s, box-shadow .15s;
 }
-.sn-input:focus { border-color:var(--color-accent); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+.sn-input:focus { border-color:var(--color-accent); box-shadow:0 0 0 3px rgba(244,140,6,.14); }
 .sn-select { appearance:none; padding-right:2rem; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%2364748b' d='M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right .5rem center; background-size:1.25rem; }
 .sn-btn { display:inline-flex; align-items:center; gap:.375rem; height:2.375rem; padding:0 1rem; border-radius:.5rem; font-size:.875rem; font-weight:600; cursor:pointer; border:none; transition:background .15s, transform .1s; }
 .sn-btn:active { transform:scale(.97); }
 .sn-btn-primary { background:var(--color-accent); color:#fff; }
-.sn-btn-primary:hover { background:#1d4ed8; }
-.sn-btn-ghost { background:var(--color-bg); color:var(--color-muted); border:1px solid var(--color-border); }
-.sn-btn-ghost:hover { background:#e2e8f0; color:var(--color-text); }
+.sn-btn-primary:hover { background:var(--myn-primary-dark, #b85f00); }
+.sn-btn-ghost { background:var(--myn-field, #eef3f5); color:var(--color-text); border:0; }
+.sn-btn-ghost:hover { background:var(--myn-primary-soft, #fff3e5); color:var(--myn-primary-dark, #8a4c00); }
 
 /* ── Tabla ───────────────────────────────────────────────────── */
 .sn-table-wrap { overflow-x:auto; }
@@ -53,26 +53,27 @@
   text-transform:uppercase; letter-spacing:.05em; color:var(--color-muted);
   border-bottom:1px solid var(--color-border); white-space:nowrap;
 }
-.sn-table tbody tr { border-bottom:1px solid var(--color-border); transition:background .1s; }
+.sn-table tbody tr { border-bottom:1px solid color-mix(in srgb, var(--color-border) 70%, transparent); transition:background .1s; }
 .sn-table tbody tr:last-child { border-bottom:none; }
-.sn-table tbody tr:hover { background:rgba(241,245,249,.6); }
+.sn-table tbody tr:hover { background:color-mix(in srgb, var(--myn-primary-soft, #fff3e5) 45%, transparent); }
 .sn-table td { padding:.875rem 1rem; vertical-align:middle; }
 .sn-mono { font-family:'Fira Code','Cascadia Code','JetBrains Mono',monospace; font-size:.8125rem; }
 
 /* ── Badges de Estado SUNAT ──────────────────────────────────── */
 .sn-badge {
-  display:inline-flex; align-items:center; gap:.25rem;
-  padding:.2rem .6rem; border-radius:9999px;
-  font-size:.7rem; font-weight:700; letter-spacing:.04em; white-space:nowrap;
+  display:inline-flex; align-items:center; gap:.4rem;
+  padding:.25rem .6rem; border-radius:.45rem;
+  font-size:.7rem; font-weight:700; letter-spacing:.025em; white-space:nowrap;
 }
-.sn-badge-green  { background:rgb(240 253 244); color:var(--color-green);  border:1px solid rgb(187 247 208); }
-.sn-badge-red    { background:rgb(254 242 242); color:var(--color-red);    border:1px solid rgb(254 202 202); }
-.sn-badge-yellow { background:rgb(255 251 235); color:var(--color-yellow); border:1px solid rgb(253 230 138); }
-.sn-badge-blue   { background:rgb(239 246 255); color:var(--color-accent); border:1px solid rgb(191 219 254); }
-.sn-badge-purple { background:rgb(245 243 255); color:var(--color-purple); border:1px solid rgb(221 214 254); }
-.sn-badge-gray   { background:rgb(248 250 252); color:var(--color-muted);  border:1px solid var(--color-border); }
-.sn-badge-tipo-f { background:rgb(239 246 255); color:#1d4ed8; border:1px solid #bfdbfe; font-size:.65rem; }
-.sn-badge-tipo-b { background:rgb(240 253 244); color:#15803d; border:1px solid #bbf7d0; font-size:.65rem; }
+.sn-badge::before { content:""; width:.42rem; height:.42rem; border-radius:50%; background:currentColor; flex:none; }
+.sn-badge-green  { background:#e8f8ef; color:#02713a; }
+.sn-badge-red    { background:#fff0f1; color:#b42332; }
+.sn-badge-yellow { background:#fff5db; color:#805700; }
+.sn-badge-blue   { background:#fff3e5; color:#8a4c00; }
+.sn-badge-purple { background:#f1edff; color:#5940a5; }
+.sn-badge-gray   { background:#eef3f5; color:#5c7077; }
+.sn-badge-tipo-f { background:#fff3e5; color:#8a4c00; font-size:.65rem; }
+.sn-badge-tipo-b { background:#e8f8ef; color:#02713a; font-size:.65rem; }
 
 /* ── Botones de acción inline ─────────────────────────────────── */
 .sn-actions { display:flex; align-items:center; gap:.25rem; flex-wrap:wrap; }
@@ -88,13 +89,15 @@
 .sn-action-btn.ticket { color:#4b5563; }
 .sn-action-btn.resend { color:#7c3aed; background:rgb(245 243 255); }
 .sn-action-btn.resend:hover { background:rgb(237 233 254); }
+.sn-action-btn.cancel { color:var(--color-red); background:var(--myn-danger-soft); }
+.sn-action-btn.cancel:hover { background:#ffe1e4; }
 .sn-action-btn:disabled { cursor:wait; opacity:.65; }
 .sn-rejection-reason { display:block; max-width:15rem; margin-top:.35rem; color:var(--color-red); font-size:.7rem; line-height:1.35; }
 
 /* ── Paginación ──────────────────────────────────────────────── */
 .sn-pagination { display:flex; align-items:center; justify-content:flex-end; gap:.35rem; flex-wrap:wrap; }
-.sn-page-link { display:inline-flex; align-items:center; justify-content:center; min-width:2.25rem; height:2.25rem; padding:0 .6rem; border:1px solid var(--color-border); border-radius:.5rem; color:var(--color-muted); background:#fff; font-size:.8125rem; font-weight:700; text-decoration:none; }
-.sn-page-link:hover { border-color:#bfdbfe; background:rgb(239 246 255); color:var(--color-accent); }
+.sn-page-link { display:inline-flex; align-items:center; justify-content:center; min-width:2.25rem; height:2.25rem; padding:0 .6rem; border:0; border-radius:.45rem; color:var(--color-muted); background:var(--myn-field, #eef3f5); font-size:.8125rem; font-weight:700; text-decoration:none; }
+.sn-page-link:hover { background:var(--myn-primary-soft, #fff3e5); color:var(--myn-primary-dark, #8a4c00); }
 .sn-page-link.is-active { border-color:var(--color-accent); background:var(--color-accent); color:#fff; }
 .sn-page-link.is-disabled { cursor:not-allowed; opacity:.45; pointer-events:none; }
 
@@ -102,21 +105,26 @@
 .sn-empty { text-align:center; padding:3rem 1rem; color:var(--color-muted); }
 .sn-empty svg { display:block; margin:0 auto 1rem; opacity:.3; }
 .sn-alert { display:flex; align-items:flex-start; gap:.75rem; padding:1rem 1.25rem; border-radius:var(--radius); margin-bottom:1.25rem; font-size:.875rem; }
-.sn-alert-red { background:rgb(254 242 242); color:var(--color-red); border:1px solid rgb(254 202 202); }
-.sn-alert-blue { background:rgb(239 246 255); color:var(--color-accent); border:1px solid rgb(191 219 254); }
+.sn-alert-red { background:#fff0f1; color:#8f1d29; border:0; border-left:3px solid var(--color-red); }
+.sn-alert-blue { background:var(--myn-primary-soft, #fff3e5); color:var(--myn-primary-dark, #704000); border:0; border-left:3px solid var(--color-accent); }
 
 /* ── Stats rápidos ───────────────────────────────────────────── */
 .sn-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(10rem,1fr)); gap:1rem; margin-bottom:1.25rem; }
 .sn-stat { background:var(--color-card); border:1px solid var(--color-border); border-radius:var(--radius); padding:1rem 1.25rem; }
+.sn-stat { border:0; box-shadow:var(--shadow); }
 .sn-stat-label { font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--color-muted); margin-bottom:.25rem; }
-.sn-stat-value { font-size:1.5rem; font-weight:800; color:var(--color-text); }
+.sn-stat-value { font-size:1.5rem; font-weight:800; color:var(--color-text); font-variant-numeric:tabular-nums; }
 .sn-stat-sub { font-size:.75rem; color:var(--color-muted); margin-top:.125rem; }
+.sn-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 1rem; }
+.sn-tab { display:inline-flex; align-items:center; min-height:2.25rem; padding:0 .8rem; border-radius:.45rem; background:var(--myn-field, #eef3f5); color:var(--color-muted); font-size:.8rem; font-weight:700; text-decoration:none; }
+.sn-tab:hover, .sn-tab.is-active { background:var(--myn-primary-soft, #fff3e5); color:var(--myn-primary-dark, #8a4c00); }
 
 @media (max-width: 640px) {
-  .sn-page { padding:1rem; }
+  .sn-page { padding:0; }
   .sn-card-body { padding:1rem; }
   .sn-filters > * { flex:1 1 100%; }
   .sn-filters .sn-btn, .sn-filters a.sn-btn { justify-content:center; }
+  .sn-input { font-size:16px; }
   .sn-pagination .sn-page-number { display:none; }
 }
 </style>
@@ -129,18 +137,18 @@
  */
 function estadoBadge(string $estado): string {
     $map = [
-        'aceptado'            => ['sn-badge-green',  '✓', 'ACEPTADO'],
-        'rechazado'           => ['sn-badge-red',    '✗', 'RECHAZADO'],
-        'pendiente'           => ['sn-badge-yellow', '◷', 'PENDIENTE'],
-        'enviado'             => ['sn-badge-blue',   '↑', 'ENVIADO'],
-        'anulado'             => ['sn-badge-gray',   '⊘', 'ANULADO'],
-        'anulacion_en_proceso'=> ['sn-badge-yellow', '◷', 'ANULANDO'],
-        'en_cola'             => ['sn-badge-blue',   '◷', 'EN COLA'],
-        'procesando'          => ['sn-badge-blue',   '◷', 'PROCESANDO'],
-        'error'               => ['sn-badge-red',    '✗', 'ERROR'],
+        'aceptado'             => ['sn-badge-green', 'ACEPTADO'],
+        'rechazado'            => ['sn-badge-red', 'RECHAZADO'],
+        'pendiente'            => ['sn-badge-yellow', 'PENDIENTE'],
+        'enviado'              => ['sn-badge-blue', 'ENVIADO'],
+        'anulado'              => ['sn-badge-gray', 'ANULADO'],
+        'anulacion_en_proceso' => ['sn-badge-yellow', 'ANULANDO'],
+        'en_cola'              => ['sn-badge-blue', 'EN COLA'],
+        'procesando'           => ['sn-badge-blue', 'PROCESANDO'],
+        'error'                => ['sn-badge-red', 'ERROR'],
     ];
-    [$cls, $icon, $label] = $map[strtolower($estado)] ?? ['sn-badge-gray', '?', strtoupper($estado)];
-    return "<span class=\"sn-badge {$cls}\">{$icon} {$label}</span>";
+    [$cls, $label] = $map[strtolower($estado)] ?? ['sn-badge-gray', strtoupper($estado)];
+    return "<span class=\"sn-badge {$cls}\">{$label}</span>";
 }
 
 /**
@@ -159,6 +167,8 @@ $monto_total = $monto_total ?? 0.0;
 $paginacion = $paginacion ?? ['pagina_actual'=>1,'ultima_pagina'=>1,'por_pagina'=>30,'total'=>count($docs)];
 $csrfToken = $csrfToken ?? Csrf::getToken();
 $canResend = $canResend ?? false;
+$canCancel = $canCancel ?? false;
+$canEmit = $canEmit ?? false;
 
 // Calcular stats
 $estadoDocumento = fn($d) => strtolower($d['sunat']['estado'] ?? $d['sunat_status'] ?? $d['estado_sunat'] ?? 'pendiente');
@@ -182,22 +192,33 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
         'por_pagina' => $filtros['por_pagina'] ?? 30,
         'page' => $pagina,
     ];
-    return $baseUrl . '/reportes/sunat?' . http_build_query($parametros);
+    return $baseUrl . '/facturacion?' . http_build_query($parametros);
+};
+$urlEstado = function (string $estado) use ($baseUrl, $filtros): string {
+    $parametros = [
+        'tipo' => $filtros['tipo'] ?? 'todos',
+        'estado' => $estado,
+        'buscar' => $filtros['buscar'] ?? '',
+        'fecha_desde' => $filtros['fecha_desde'] ?? '',
+        'fecha_hasta' => $filtros['fecha_hasta'] ?? '',
+        'por_pagina' => $filtros['por_pagina'] ?? 30,
+        'page' => 1,
+    ];
+    return $baseUrl . '/facturacion?' . http_build_query($parametros);
 };
 ?>
 
 <div class="sn-page">
 
   <!-- ENCABEZADO -->
-  <div class="sn-header">
-    <h1 class="sn-title">
-      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-      Comprobantes Electrónicos (SUNAT)
-    </h1>
-    <a href="<?= $baseUrl ?>/reportes" class="sn-btn sn-btn-ghost">
-      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-      Volver a Reportes
-    </a>
+  <div class="sn-header myn-page-head">
+    <div>
+      <p class="myn-page-kicker">Control tributario</p>
+      <h1 class="myn-page-title">Facturación electrónica</h1>
+      <p class="myn-page-subtitle">Consulta estados SUNAT, descarga archivos y resuelve documentos observados.</p>
+    </div>
+    <?php if ($canEmit): ?><a href="<?= $baseUrl ?>/facturacion/emitir" class="sn-btn sn-btn-primary">Emitir fuera de caja</a><?php endif; ?>
+    <?php if (Session::get('user_role') === 'ADMIN'): ?><a href="<?= $baseUrl ?>/facturacion/pendientes" class="sn-btn sn-btn-ghost">Emisiones por revisar</a><?php endif; ?>
   </div>
 
   <!-- ALERTA DE ERROR API -->
@@ -207,6 +228,7 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
     <div>
       <strong>Error al conectar con la API SUNAT:</strong><br>
       <span style="font-size:.8rem"><?= htmlspecialchars($apiError) ?></span>
+      <?php if ($canResend): ?><a href="<?= $baseUrl ?>/configuracion/api" class="sn-btn sn-btn-ghost" style="margin:.6rem 0 0;">Revisar credenciales</a><?php endif; ?>
     </div>
   </div>
   <?php endif; ?>
@@ -231,6 +253,12 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
   </div>
   <?php endif; ?>
 
+  <nav class="sn-tabs" aria-label="Filtrar comprobantes por estado">
+    <?php foreach ([['', 'Todos'], ['pendiente', 'Pendientes'], ['aceptado', 'Aceptados'], ['rechazado', 'Rechazados'], ['anulado', 'Anulados']] as [$estadoTab, $etiquetaTab]): ?>
+      <a class="sn-tab <?= $filtros['estado'] === $estadoTab ? 'is-active' : '' ?>" href="<?= htmlspecialchars($urlEstado($estadoTab), ENT_QUOTES) ?>" <?= $filtros['estado'] === $estadoTab ? 'aria-current="page"' : '' ?>><?= htmlspecialchars($etiquetaTab) ?></a>
+    <?php endforeach; ?>
+  </nav>
+
   <!-- STATS -->
   <div class="sn-stats">
     <div class="sn-stat">
@@ -253,12 +281,12 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
       <div class="sn-stat-value" style="color:var(--color-red)"><?= $totalRechaz ?></div>
       <div class="sn-stat-sub">En esta página</div>
     </div>
-    <div class="sn-stat" style="border-left:4px solid #7c3aed;">
+    <div class="sn-stat" style="border-left:4px solid var(--myn-info);">
       <div class="sn-stat-label">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:3px;color:var(--myn-info);"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
         Monto Total
       </div>
-      <div class="sn-stat-value" style="color:#7c3aed;">
+      <div class="sn-stat-value" style="color:var(--myn-info);">
         S/ <?= number_format($monto_total, 2) ?>
       </div>
       <div class="sn-stat-sub">Aceptado en esta página</div>
@@ -268,7 +296,7 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
   <!-- FILTROS -->
   <div class="sn-card" style="margin-bottom:1.25rem;">
     <div class="sn-card-body">
-      <form method="GET" action="<?= $baseUrl ?>/reportes/sunat" class="sn-filters">
+      <form method="GET" action="<?= $baseUrl ?>/facturacion" class="sn-filters">
 
         <div class="sn-filter-group">
           <label for="sn-tipo" class="sn-label">Tipo</label>
@@ -285,9 +313,13 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
             <option value=""                <?= ($filtros['estado']===''                 ? 'selected' : '') ?>>Todos</option>
             <option value="pendiente"       <?= ($filtros['estado']==='pendiente'        ? 'selected' : '') ?>>Pendiente</option>
             <option value="enviado"         <?= ($filtros['estado']==='enviado'          ? 'selected' : '') ?>>Enviado</option>
+            <option value="en_cola"         <?= ($filtros['estado']==='en_cola'          ? 'selected' : '') ?>>En cola</option>
+            <option value="procesando"      <?= ($filtros['estado']==='procesando'       ? 'selected' : '') ?>>Procesando</option>
             <option value="aceptado"        <?= ($filtros['estado']==='aceptado'         ? 'selected' : '') ?>>Aceptado</option>
             <option value="rechazado"       <?= ($filtros['estado']==='rechazado'        ? 'selected' : '') ?>>Rechazado</option>
+            <option value="error"           <?= ($filtros['estado']==='error'            ? 'selected' : '') ?>>Error</option>
             <option value="anulado"         <?= ($filtros['estado']==='anulado'          ? 'selected' : '') ?>>Anulado</option>
+            <option value="anulacion_en_proceso" <?= ($filtros['estado']==='anulacion_en_proceso' ? 'selected' : '') ?>>Anulación en proceso</option>
           </select>
         </div>
 
@@ -320,11 +352,11 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
           <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           Filtrar
         </button>
-        <a href="<?= $baseUrl ?>/reportes/exportar_zip?tipo=<?= urlencode($filtros['tipo']) ?>&estado=<?= urlencode($filtros['estado']) ?>&buscar=<?= urlencode($filtros['buscar']) ?>&fecha_desde=<?= urlencode($filtros['fecha_desde'] ?? '') ?>&fecha_hasta=<?= urlencode($filtros['fecha_hasta'] ?? '') ?>" class="sn-btn" style="align-self:flex-end;background:#7c3aed;color:#fff;">
+        <a href="<?= $baseUrl ?>/reportes/exportar_zip?tipo=<?= urlencode($filtros['tipo']) ?>&estado=<?= urlencode($filtros['estado']) ?>&buscar=<?= urlencode($filtros['buscar']) ?>&fecha_desde=<?= urlencode($filtros['fecha_desde'] ?? '') ?>&fecha_hasta=<?= urlencode($filtros['fecha_hasta'] ?? '') ?>" class="sn-btn sn-btn-ghost" style="align-self:flex-end;">
           <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Exportar ZIP
         </a>
-        <a href="<?= $baseUrl ?>/reportes/sunat" class="sn-btn sn-btn-ghost" style="align-self:flex-end">Limpiar</a>
+        <a href="<?= $baseUrl ?>/facturacion" class="sn-btn sn-btn-ghost" style="align-self:flex-end">Limpiar</a>
 
       </form>
     </div>
@@ -383,6 +415,7 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
               <span class="sn-mono" style="font-weight:700;color:var(--color-text)">
                 <?= htmlspecialchars($numero) ?>
               </span>
+              <small style="display:block;color:var(--color-muted)">ID API #<?= $docId ?></small>
             </td>
 
             <!-- Tipo -->
@@ -416,26 +449,26 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
               <?php if ($docId): ?>
               <div class="sn-actions">
                 <!-- PDF A4 -->
-                <a href="<?= $baseUrl ?>/reportes/sunat_proxy/<?= $tipo ?>/<?= $docId ?>/pdf?format=a4"
+                <a href="<?= $baseUrl ?>/facturacion/sunat_proxy/<?= $tipo ?>/<?= $docId ?>/pdf?format=a4"
                    target="_blank" class="sn-action-btn pdf" title="PDF A4">
                   <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                   A4
                 </a>
                 <!-- PDF Ticket 80mm -->
-                <a href="<?= $baseUrl ?>/reportes/sunat_proxy/<?= $tipo ?>/<?= $docId ?>/pdf?format=80mm"
+                <a href="<?= $baseUrl ?>/facturacion/sunat_proxy/<?= $tipo ?>/<?= $docId ?>/pdf?format=80mm"
                    target="_blank" class="sn-action-btn ticket" title="PDF Ticket 80mm">
                   <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 12h.01"/></svg>
                   Ticket
                 </a>
                 <!-- XML -->
-                <a href="<?= $baseUrl ?>/reportes/sunat_proxy/<?= $tipo ?>/<?= $docId ?>/xml"
+                <a href="<?= $baseUrl ?>/facturacion/sunat_proxy/<?= $tipo ?>/<?= $docId ?>/xml"
                    class="sn-action-btn xml" title="Descargar XML">
                   <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
                   XML
                 </a>
                 <!-- CDR (solo si no es boleta simple) -->
                 <?php if ($estadoStr === 'aceptado' || $estadoStr === 'rechazado'): ?>
-                <a href="<?= $baseUrl ?>/reportes/sunat_proxy/<?= $tipo ?>/<?= $docId ?>/cdr"
+                <a href="<?= $baseUrl ?>/facturacion/sunat_proxy/<?= $tipo ?>/<?= $docId ?>/cdr"
                    class="sn-action-btn cdr" title="Descargar CDR">
                   <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                   CDR
@@ -446,6 +479,15 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
                   <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>
                   Reenviar
                 </button>
+                <?php endif; ?>
+                <?php if ($canCancel && $estadoStr === 'aceptado'): ?>
+                <button type="button" class="sn-action-btn cancel" data-sunat-cancel data-tipo="<?= htmlspecialchars($tipo) ?>" data-documento-id="<?= $docId ?>" data-numero="<?= htmlspecialchars($numero) ?>" title="Solicitar anulación en SUNAT">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                  Anular
+                </button>
+                <?php endif; ?>
+                <?php if ($canEmit || $canCancel): ?>
+                <button type="button" class="sn-action-btn" data-sunat-sync data-tipo="<?= htmlspecialchars($tipo) ?>" data-documento-id="<?= $docId ?>" title="Consultar SUNAT y actualizar el estado local">Actualizar estado</button>
                 <?php endif; ?>
               </div>
               <?php else: ?>
@@ -488,6 +530,63 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
   const csrfToken = <?= json_encode($csrfToken) ?>;
 
   document.addEventListener('click', async (event) => {
+    const syncButton = event.target.closest('[data-sunat-sync]');
+    if (syncButton && !syncButton.disabled) {
+      syncButton.disabled = true;
+      const textoOriginal = syncButton.textContent;
+      syncButton.textContent = 'Consultando…';
+      try {
+        const response = await fetch(`${baseUrl}/facturacion/actualizar_estado/${encodeURIComponent(syncButton.dataset.tipo)}/${encodeURIComponent(syncButton.dataset.documentoId)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ csrf_token: csrfToken })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) throw new Error(data.message || 'No se pudo actualizar el estado.');
+        window.alert(data.message);
+        window.location.reload();
+      } catch (error) {
+        window.alert(error.message || 'No se pudo actualizar el estado.');
+        syncButton.disabled = false;
+        syncButton.textContent = textoOriginal;
+      }
+      return;
+    }
+    const cancelButton = event.target.closest('[data-sunat-cancel]');
+    if (cancelButton && !cancelButton.disabled) {
+      const numero = cancelButton.dataset.numero || 'este comprobante';
+      const procedimiento = cancelButton.dataset.tipo === 'facturas' ? 'una comunicación de baja' : 'un resumen diario de anulación';
+      const motivo = window.prompt(`Se enviará ${procedimiento} para ${numero}. Indica el motivo (5 a 255 caracteres):`, 'Error en los datos del comprobante');
+      if (motivo === null) return;
+      if (motivo.trim().length < 5 || motivo.trim().length > 255) {
+        window.alert('El motivo debe tener entre 5 y 255 caracteres.');
+        return;
+      }
+      if (!window.confirm(`¿Confirmas la solicitud de anulación de ${numero}? SUNAT la procesará de forma asíncrona.`)) return;
+
+      const textoOriginal = cancelButton.textContent.trim();
+      cancelButton.disabled = true;
+      cancelButton.textContent = 'Solicitando…';
+      try {
+        const response = await fetch(
+          `${baseUrl}/facturacion/anular_sunat/${encodeURIComponent(cancelButton.dataset.tipo)}/${encodeURIComponent(cancelButton.dataset.documentoId)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ csrf_token: csrfToken, motivo: motivo.trim() })
+          }
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.success) throw new Error(data.message || 'No se pudo solicitar la anulación.');
+        window.alert(data.message);
+        window.location.reload();
+      } catch (error) {
+        window.alert(error.message || 'No se pudo solicitar la anulación.');
+        cancelButton.disabled = false;
+        cancelButton.textContent = textoOriginal;
+      }
+      return;
+    }
+
     const button = event.target.closest('[data-sunat-resend]');
     if (!button || button.disabled) return;
 
@@ -500,7 +599,7 @@ $urlPagina = function (int $pagina) use ($baseUrl, $filtros): string {
 
     try {
       const response = await fetch(
-        `${baseUrl}/reportes/reenviar_sunat/${encodeURIComponent(button.dataset.tipo)}/${encodeURIComponent(button.dataset.documentoId)}`,
+        `${baseUrl}/facturacion/reenviar_sunat/${encodeURIComponent(button.dataset.tipo)}/${encodeURIComponent(button.dataset.documentoId)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },

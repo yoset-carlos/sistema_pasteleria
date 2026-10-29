@@ -41,7 +41,7 @@
                                     <small class="text-muted"><?= date('H:i A', strtotime($item->fecha_eliminacion)) ?></small>
                                 </td>
                                 <td>
-                                    <span class="fw-bold" style="color: var(--bakery-coffee);"><?= $item->producto ?></span>
+                                    <span class="fw-bold" style="color: var(--bakery-coffee);"><?= htmlspecialchars((string)$item->producto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                                     <br>
                                     <small class="text-muted">Precio: S/ <?= number_format($item->precio, 2) ?></small>
                                 </td>
@@ -50,7 +50,7 @@
                                 </td>
                                 <td>
                                     <span class="badge bg-white border text-secondary shadow-sm">
-                                        <?= $item->mesa ?>
+                                        <?= htmlspecialchars((string)$item->mesa, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                                     </span>
                                 </td>
                                 <td>
@@ -58,12 +58,12 @@
                                         <div class="bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;">
                                             <i class="bi bi-person text-secondary"></i>
                                         </div>
-                                        <span class="small fw-bold"><?= $item->usuario ?></span>
+                                        <span class="small fw-bold"><?= htmlspecialchars((string)$item->usuario, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                                     </div>
                                 </td>
                                 <td>
                                     <?php if($item->motivo): ?>
-                                        <span class="text-muted fst-italic small">"<?= $item->motivo ?>"</span>
+                                        <span class="text-muted fst-italic small">"<?= htmlspecialchars((string)$item->motivo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"</span>
                                     <?php else: ?>
                                         <span class="text-muted opacity-50">-</span>
                                     <?php endif; ?>

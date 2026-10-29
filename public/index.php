@@ -1,18 +1,17 @@
 <?php
-// public/index.php
 
-require_once '../app/config/config.php';
+// Punto de entrada del sistema MVC. Las rutas se resuelven desde este archivo,
+// independientemente del directorio desde el que se invoque PHP.
+$appPath = dirname(__DIR__) . '/app';
 
-// Autocarga simple (o require manual de core)
-require_once '../app/core/Database.php';
-require_once '../app/core/Controller.php';
-require_once '../app/core/Model.php';
-require_once '../app/core/Router.php';
-require_once '../app/core/Session.php';
+require_once $appPath . '/config/config.php';
+require_once $appPath . '/core/Database.php';
+require_once $appPath . '/core/Controller.php';
+require_once $appPath . '/core/Model.php';
+require_once $appPath . '/core/Router.php';
+require_once $appPath . '/core/Session.php';
 
-// Iniciar sesión
 Session::init();
 
-// Enrutamiento básico
 $router = new Router();
 $router->dispatch();

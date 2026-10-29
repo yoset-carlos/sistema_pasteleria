@@ -73,6 +73,7 @@
 </div>
 
 <script>
+const escapeApiHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
 document.addEventListener('DOMContentLoaded', function() {
     var btnProbar = document.getElementById('btn-probar-conexion');
     if (btnProbar) {
@@ -98,6 +99,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
+                    csrf_token: <?= json_encode(Csrf::getToken()) ?>,
                     sunat_api_url: url,
                     sunat_api_key: key,
                     sunat_api_secret: secret
@@ -116,10 +118,10 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div>
                                 <div class="fw-bold">Conexión exitosa</div>
                                 <div class="mt-2" style="font-size: 0.85rem; line-height: 1.5;">
-                                    <div><strong>Empresa:</strong> ${emp.razon_social}</div>
-                                    <div><strong>RUC:</strong> ${emp.ruc}</div>
-                                    <div><strong>Plan:</strong> ${emp.plan}</div>
-                                    <div><strong>Entorno:</strong> ${emp.entorno}</div>
+                                    <div><strong>Empresa:</strong> ${escapeApiHtml(emp.razon_social)}</div>
+                                    <div><strong>RUC:</strong> ${escapeApiHtml(emp.ruc)}</div>
+                                    <div><strong>Plan:</strong> ${escapeApiHtml(emp.plan)}</div>
+                                    <div><strong>Entorno:</strong> ${escapeApiHtml(emp.entorno)}</div>
                                 </div>
                             </div>
                         </div>
@@ -130,7 +132,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <i class="bi bi-x-circle-fill fs-5"></i>
                             <div>
                                 <div class="fw-bold">Error de conexión</div>
-                                <div class="mt-1" style="font-size: 0.85rem;">${data.error}</div>
+                                    <div class="mt-1" style="font-size: 0.85rem;">${escapeApiHtml(data.error)}</div>
                             </div>
                         </div>
                     `;

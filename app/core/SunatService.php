@@ -51,10 +51,11 @@ class SunatService {
      * @param string $tipo       '01' (Factura) | '03' (Boleta)
      * @return array
      */
-    public function enviarComprobante(array $ventaData, string $tipo = '03'): array {
+    public function enviarComprobante(array $ventaData, string $tipo = '03', ?string $idempotencyKey = null): array {
         $endpoint = ($tipo === '01') ? '/facturas' : '/boletas';
 
-        $response = $this->makeRequest('POST', $endpoint, $ventaData);
+        $headers = $idempotencyKey === null ? [] : ['Idempotency-Key: ' . $idempotencyKey];
+        $response = $this->makeRequest('POST', $endpoint, $ventaData, $headers);
 
         if (!empty($response['success'])) {
             $docId = $response['data']['id'] ?? null;
@@ -103,6 +104,57 @@ class SunatService {
         }
 
         return $this->makeRequest('POST', "/{$tipo}/{$id}/reenviar");
+    }
+
+    /**
+     * Solicita la anulación fiscal usando el procedimiento que corresponde al
+     * tipo de comprobante. Las facturas usan comunicación de baja y las
+     * boletas un resumen diario en modo anulación.
+     */
+    public function anularDocumento(string $tipo, array $documento, string $motivo): array {
+        $id = (int)($documento['id'] ?? 0);
+        $fecha = substr((string)($documento['fecha_emision'] ?? ''), 0, 10);
+        $serie = strtoupper(trim((string)($documento['serie'] ?? '')));
+        $correlativo = trim((string)($documento['correlativo'] ?? ''));
+        if (($serie === '' || $correlativo === '') && !empty($documento['numero_completo'])) {
+            $partesNumero = explode('-', (string)$documento['numero_completo'], 2);
+            $serie = $serie !== '' ? $serie : strtoupper(trim($partesNumero[0] ?? ''));
+            $correlativo = $correlativo !== '' ? $correlativo : trim($partesNumero[1] ?? '');
+        }
+
+        if ($id < 1 || $fecha === '' || $motivo === '') {
+            return ['success' => false, 'message' => 'Faltan datos del comprobante para solicitar la anulación.', 'http_code' => 422];
+        }
+
+        if ($tipo === 'facturas') {
+            if ($serie === '' || $correlativo === '') {
+                return ['success' => false, 'message' => 'La factura no tiene serie o correlativo válido.', 'http_code' => 422];
+            }
+
+            return $this->makeRequest('POST', '/anulaciones', [
+                'fecha_generacion' => $fecha,
+                'fecha_comunicacion' => date('Y-m-d'),
+                'detalles' => [[
+                    'tipo_documento' => '01',
+                    'serie' => $serie,
+                    'correlativo' => $correlativo,
+                    'motivo' => $motivo,
+                ]],
+            ]);
+        }
+
+        if ($tipo === 'boletas') {
+            return $this->makeRequest('POST', '/resumenes', [
+                'fecha_resumen' => $fecha,
+                'anular' => [[
+                    'id' => $id,
+                    'motivo' => $motivo,
+                    'tipo_documento' => '03',
+                ]],
+            ]);
+        }
+
+        return ['success' => false, 'message' => 'Tipo de comprobante no compatible con anulación.', 'http_code' => 400];
     }
 
     private function listarDocumentos(string $endpoint, array $filtros): array {
@@ -204,8 +256,8 @@ class SunatService {
             CURLOPT_URL            => $this->apiUrl . $endpoint,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER     => $this->authHeaders(),
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_TIMEOUT        => 30,
         ]);
 
@@ -259,8 +311,8 @@ class SunatService {
             CURLOPT_URL            => $this->apiUrl . $endpoint,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER     => $this->authHeaders(),
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_TIMEOUT        => 30,
         ]);
 
@@ -302,7 +354,7 @@ class SunatService {
     }
 
     // ─── HTTP helper ─────────────────────────────────────────────────────────
-    private function makeRequest(string $method, string $endpoint, array $data = []): array {
+    private function makeRequest(string $method, string $endpoint, array $data = [], array $extraHeaders = []): array {
         $url  = $this->apiUrl . $endpoint;
         $curl = curl_init();
 
@@ -314,9 +366,9 @@ class SunatService {
             CURLOPT_TIMEOUT        => 20,
             CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST  => $method,
-            CURLOPT_HTTPHEADER     => $this->authHeaders(),
-            CURLOPT_SSL_VERIFYPEER => false,
-            CURLOPT_SSL_VERIFYHOST => false,
+            CURLOPT_HTTPHEADER     => array_merge($this->authHeaders(), $extraHeaders),
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
         ];
 
         if (in_array($method, ['POST', 'PUT', 'PATCH']) && !empty($data)) {

@@ -12,7 +12,8 @@ class Csrf {
 
     // Verificar token enviado en formulario
     public static function verify($token) {
-        if (!isset($_SESSION['csrf_token']) || empty($token) || $token !== $_SESSION['csrf_token']) {
+        if (!isset($_SESSION['csrf_token']) || !is_string($token) || $token === ''
+            || !hash_equals($_SESSION['csrf_token'], $token)) {
             $msg = "Error de validación CSRF. ";
             if (empty($_SESSION)) {
                 $msg .= "Parece que tu sesión ha expirado o las cookies están desactivadas en tu navegador. Por favor, recarga la página e intenta de nuevo.";
@@ -22,6 +23,17 @@ class Csrf {
             die($msg);
         }
         return true;
+    }
+
+    public static function verifyJson($payload): void {
+        $token = is_array($payload) ? ($payload['csrf_token'] ?? null) : null;
+        if (!is_string($token) || !isset($_SESSION['csrf_token'])
+            || !hash_equals($_SESSION['csrf_token'], $token)) {
+            http_response_code(419);
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'error' => 'La sesión del formulario expiró. Recarga la página.']);
+            exit;
+        }
     }
     
     // Generar input HTML oculto
