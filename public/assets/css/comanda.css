@@ -1,0 +1,201 @@
+.comanda-print-zone {
+    display: none;
+}
+
+.comanda-ticket {
+    width: 72mm;
+    box-sizing: content-box;
+    margin: 0 auto;
+    padding-bottom: 20px;
+    color: #000;
+    background: #fff;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 15px;
+    font-weight: 900;
+}
+
+.comanda-ticket__header {
+    margin-bottom: 5px;
+    text-align: center;
+}
+
+.comanda-ticket__title {
+    margin: 0 0 5px;
+    font-size: 28px;
+    font-weight: 900;
+    text-transform: uppercase;
+}
+
+.comanda-ticket__mesa {
+    margin-bottom: 5px;
+    font-size: 28px;
+    font-weight: 900;
+}
+
+.comanda-ticket__separator-thick {
+    margin-bottom: 10px;
+    border-bottom: 4px solid #000;
+}
+
+.comanda-ticket__separator-thin {
+    margin-bottom: 5px;
+    border-bottom: 2px solid #000;
+}
+
+.comanda-ticket__meta {
+    margin-bottom: 15px;
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1.4;
+}
+
+.comanda-ticket__table {
+    width: 100%;
+    margin-top: 5px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.comanda-ticket__table th {
+    padding: 5px 0;
+    border-top: 2px solid #000;
+    border-bottom: 2px solid #000;
+    font-size: 14px;
+    font-weight: 900;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.comanda-ticket__table td {
+    padding: 5px 0;
+    vertical-align: top;
+}
+
+.comanda-ticket__qty {
+    width: 10%;
+    font-size: 22px;
+    font-weight: 900;
+    text-align: center !important;
+}
+
+.comanda-ticket__description {
+    width: 40%;
+    padding-left: 10px !important;
+}
+
+.comanda-ticket__table th.comanda-ticket__description {
+    padding-left: 20px !important;
+}
+
+.comanda-ticket__price {
+    width: 25%;
+    font-size: 16px;
+    font-weight: 900;
+    text-align: right !important;
+}
+
+.comanda-ticket__total-column {
+    width: 25%;
+    font-size: 18px;
+    font-weight: 900;
+    text-align: right !important;
+}
+
+.comanda-ticket__product {
+    display: block;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1.1;
+}
+
+.comanda-ticket__detail {
+    display: block;
+    margin-top: 2px;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.comanda-ticket__grand-total {
+    margin: 10px 0;
+    padding-top: 5px;
+    border-top: 1px solid #000;
+    font-size: 22px;
+    font-weight: 900;
+    text-align: right;
+}
+
+.comanda-ticket__footer {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 2px dashed #000;
+    font-size: 14px;
+    font-weight: 900;
+    text-align: center;
+}
+
+.comanda-ticket--pedido {
+    padding-bottom: 0;
+}
+
+.comanda-ticket--pedido .comanda-ticket__header {
+    margin-bottom: 2px;
+}
+
+.comanda-ticket--pedido .comanda-ticket__separator-thick {
+    border-bottom-width: 3px;
+}
+
+.comanda-ticket--pedido .comanda-ticket__separator-thin {
+    border-bottom-width: 1px;
+}
+
+.comanda-ticket--pedido .comanda-ticket__table th {
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    font-size: 13px;
+}
+
+.comanda-ticket--pedido .comanda-ticket__description {
+    padding-left: 20px !important;
+}
+
+.comanda-ticket--pedido .comanda-ticket__price,
+.comanda-ticket--pedido .comanda-ticket__total-column {
+    font-size: 14px;
+}
+
+.comanda-ticket--pedido .comanda-ticket__footer {
+    border-top-width: 1px;
+    font-size: 12px;
+}
+
+@media print {
+    @page {
+        size: 80mm auto;
+        margin: 0;
+    }
+
+    html,
+    body {
+        background: #fff !important;
+    }
+
+    body.imprimiendo-comanda {
+        width: auto !important;
+        height: auto !important;
+        margin: 0 !important;
+        overflow: visible !important;
+    }
+
+    body.imprimiendo-comanda > *:not(#zonaImpresionComanda) {
+        display: none !important;
+    }
+
+    body.imprimiendo-comanda #zonaImpresionComanda {
+        display: block !important;
+    }
+
+    .comanda-ticket {
+        padding: 10px;
+    }
+}

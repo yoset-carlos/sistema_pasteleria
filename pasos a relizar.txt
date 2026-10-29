@@ -1,0 +1,232 @@
+PASOS PARA QUE LA IA LO DESARROLLE POR PARTES (CONTROLADO)
+
+REGLAS PARA LA IA
+
+Trabaja SOLO el paso indicado.
+
+Al final de cada paso pregunta: “¿Está bien este paso para continuar al siguiente? (SI/NO)”
+
+Si respondo NO: corrige SOLO lo del paso actual.
+
+No avances sin mi SI.
+
+No uses frameworks (no Laravel). Solo PHP 8 MVC propio + PDO + Bootstrap 5 + Chart.js + Dompdf.
+
+No inventes funcionalidades. Si algo no está claro, pregunta opciones antes de implementar.
+
+
+PASO 1: Requisitos finales y decisiones cerradas
+
+Convertir el contexto en checklist de requisitos funcionales y no funcionales.
+
+Confirmar:
+
+¿se usa rol Mozo o no?
+
+IGV: 0 por defecto o % estándar
+
+precio con IGV incluido o sin IGV
+
+cierre de caja en A4 o 80mm (por defecto A4)
+
+política de anulaciones cuando caja ya está cerrada
+
+Salida: checklist y decisiones.
+
+
+PASO 2: Modelo ER y diccionario de datos
+
+Proponer tablas y relaciones PK/FK.
+
+Incluir: usuarios/roles/permisos, configuración, series/correlativos, productos/categorías, mesas/pedidos, ventas/detalle, pagos, caja/movimientos, insumos/recetas, auditoría.
+
+Salida: diccionario de tablas con campos y tipos (sin SQL aún).
+
+
+PASO 3: SQL DDL completo
+
+Script CREATE TABLE completo (InnoDB, FKs, índices, constraints).
+
+created_at/updated_at.
+
+Estados definidos de forma consistente (tablas o enums).
+
+Salida: SQL listo para ejecutar.
+
+
+PASO 4: Estructura del proyecto MVC
+
+Árbol de carpetas:
+public/, app/controllers, app/models, app/views, app/core, config, routes, assets
+
+Front controller (public/index.php), Router, BaseController, BaseModel, middleware simple.
+
+Salida: estructura + archivos base mínimos.
+
+
+PASO 5: Conexión PDO + seguridad base
+
+config/database.php con PDO seguro.
+
+helpers: sesión, auth, ACL, CSRF, validación, timezone, logger auditoría.
+
+Salida: archivos base.
+
+
+PASO 6: Autenticación y ACL
+
+Login/logout.
+
+Middleware de rutas protegidas.
+
+Chequeo por permisos (ACL).
+
+Usuario admin inicial (seed manual SQL).
+
+Salida: controladores, modelos, vistas de login.
+
+
+PASO 7: Módulo de Configuración
+
+CRUD o pantalla para:
+negocio (RUC/razón social), IGV, timeout, métodos pago, etc.
+
+Salida: tablas si faltan + UI + lógica.
+
+
+PASO 8: UI POS táctil + catálogo + carrito
+
+Vista POS principal (layout fijo).
+
+Productos filtrados por categoría.
+
+Carrito con totales, IGV, descuentos básicos.
+
+Microinteracciones JS/CSS.
+
+Salida: views + assets.
+
+
+PASO 9: Ventas y pagos (transaccional)
+
+Crear venta, agregar/quitar ítems.
+
+Reglas por categoría:
+
+Restaurante: pagar antes de confirmar e imprimir comanda
+
+Cafetería: acumular por mesa, cobrar al final
+
+Pastelería: pago inmediato y descuenta stock
+
+Pago mixto, vuelto.
+
+Manejo de correlativos con bloqueo.
+
+Salida: endpoints + modelos + transacciones.
+
+
+PASO 10: Mesas
+
+Pantalla visual con estados.
+
+Abrir mesa, agregar consumos, transferir, unir, dividir cuenta por ítems.
+
+Bloqueo lógico anti doble cobro.
+
+Auditoría de acciones.
+
+Salida: módulo completo.
+
+
+PASO 11: Inventario de pastelería
+
+Descuento stock_numérico al vender.
+
+Alertas stock bajo.
+
+Ajustes con motivo (admin).
+
+Salida: módulo.
+
+
+PASO 12: Insumos + recetas (cafetería/restaurante)
+
+CRUD insumos.
+
+Movimientos: compra, consumo, merma, ajuste.
+
+CRUD recetas por producto.
+
+Descuento automático al vender.
+
+Bloqueo por falta de insumos o autorización admin.
+
+Salida: módulo con transacciones.
+
+
+PASO 13: Caja
+
+Apertura.
+
+Ingresos/egresos (egresos críticos con aprobación).
+
+Cierre: esperado/contado/descuadre.
+
+Asociar ventas/pagos a caja_id.
+
+PDF cierre (A4 por defecto).
+
+Salida: módulo completo.
+
+
+PASO 14: Reportes + Chart.js + exportación PDF
+
+Filtros por fecha y categoría.
+
+Rankings por cantidad/monto.
+
+Ventas por método.
+
+Gráficos Chart.js.
+
+Exportación PDF de reportes.
+
+Salida: módulo reportes.
+
+
+PASO 15: Dompdf tickets 80mm + comandas 80mm
+
+Ticket venta 80mm (layout térmico).
+
+Comanda A/B 80mm.
+
+“Nueva comanda” (solo ítems nuevos).
+
+Reimpresión registrada en auditoría.
+
+Salida: plantillas HTML/CSS 80mm + generadores PHP Dompdf con papel 80mm.
+
+
+PASO 16: Anulaciones, devoluciones y auditoría final
+
+Anulación total/parcial con motivo.
+
+Reversión stock/insumos en transacción.
+
+Reglas si caja cerrada (según decisión del PASO 1).
+
+Auditoría completa.
+
+Salida: implementación final.
+
+
+PASO 17: Instalación y despliegue en hosting + backups
+
+Configuración del hosting, permisos, seguridad básica.
+
+Script de instalación (pasos).
+
+Recomendación de backup diario.
+
+Checklist de pruebas por módulo.

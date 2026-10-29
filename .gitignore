@@ -1,0 +1,65 @@
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# IDEs and Editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+
+# PHP / Composer
+vendor/
+composer.lock
+.phpunit.result.cache
+
+# Application files / Uploads
+public/storage/*
+!public/storage/.gitkeep
+
+# Local database / Sqlite (just in case)
+*.db
+*.sqlite
+
+# Logs
+*.log
+
+# Clave privada local para cifrar secretos TOTP
+app/config/.totp.key
+
+# Secretos y artefactos locales: nunca incluirlos en el repositorio.
+app/config/secrets.local.php
+app.zip
+debug_actualizar.txt
+public/error_log
+app/runtime/
+releases/
+
+# Archivos que suelen contener secretos o copias de datos operativos.
+.env
+.env.*
+*.local.php
+*.bak
+*.sql
+!docs/migrations/*.sql
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.pem
+*.key
+*.crt
+*.cer
+*.pfx
+*.p12
+.htpasswd
+
+# Metadatos locales de asistentes de desarrollo; no forman parte de la aplicación.
+.agents/
+.interface-design/
+skills-lock.json

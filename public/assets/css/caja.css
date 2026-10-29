@@ -1,0 +1,24 @@
+.caja-focus,.caja-rendicion__panel{background:var(--myn-surface);border:1px solid var(--myn-border);border-radius:var(--myn-radius)}
+.caja-focus{margin-bottom:24px;overflow:hidden}
+.caja-focus__head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:22px 24px 18px}
+.caja-focus__eyebrow{margin:0 0 5px;color:var(--myn-primary-dark);font-size:.8rem;font-weight:700}
+.caja-focus__head h1{margin:0;color:var(--myn-ink);font-size:clamp(1.5rem,3vw,2rem);font-weight:700}
+.caja-focus__head p:not(.caja-focus__eyebrow){margin:6px 0 0;color:var(--myn-muted);font-size:.88rem}
+.caja-focus__amounts{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:1px;background:var(--myn-border);border-top:1px solid var(--myn-border);border-bottom:1px solid var(--myn-border)}
+.caja-focus__amounts>div{display:grid;align-content:center;gap:5px;min-height:132px;padding:20px 24px;background:var(--myn-surface)}
+.caja-focus__amounts .caja-focus__primary{background:var(--myn-primary-soft)}
+.caja-focus__amounts span{color:var(--myn-muted);font-size:.85rem;font-weight:600}
+.caja-focus__amounts strong{color:var(--myn-ink);font-size:clamp(1.35rem,2.5vw,2rem);font-weight:700;font-variant-numeric:tabular-nums}
+.caja-focus__amounts .caja-focus__primary strong{color:var(--myn-primary-dark)}
+.caja-focus__amounts small{color:var(--myn-muted);font-size:.76rem}
+.caja-focus__breakdown{display:flex;flex-wrap:wrap;gap:8px 22px;padding:15px 24px;border-bottom:1px solid var(--myn-border);font-size:.85rem;color:var(--myn-muted)}
+.caja-focus__breakdown strong{margin-left:4px;color:var(--myn-ink);font-variant-numeric:tabular-nums}
+.caja-focus__actions{display:flex;flex-wrap:wrap;gap:10px;padding:18px 24px 10px}.caja-focus__actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px}
+.caja-focus__close{margin-left:auto}.caja-focus__note,.caja-focus__readonly{margin:0;padding:4px 24px 18px;color:var(--myn-muted);font-size:.82rem}.caja-focus__readonly{padding-top:18px}
+.caja-rendicion{max-width:1060px}.caja-rendicion__head{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:24px}.caja-rendicion__head p{margin:0 0 5px;color:var(--myn-primary-dark);font-weight:700;font-size:.82rem}.caja-rendicion__head h1{margin:0;color:var(--myn-ink);font-size:clamp(1.6rem,3vw,2.1rem);font-weight:700}.caja-rendicion__head span{display:block;margin-top:6px;color:var(--myn-muted)}
+.caja-rendicion__grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.caja-rendicion__panel{padding:24px}.caja-rendicion__panel h2{margin:0 0 16px;color:var(--myn-ink);font-size:1.05rem;font-weight:700}.caja-rendicion__expected{margin:0 0 14px;color:var(--myn-primary-dark);font-size:2.4rem;font-weight:700;font-variant-numeric:tabular-nums}
+.caja-rendicion__ledger{margin:0}.caja-rendicion__ledger div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--myn-border)}.caja-rendicion__ledger dt{font-weight:400;color:var(--myn-muted)}.caja-rendicion__ledger dd{margin:0;color:var(--myn-ink);font-weight:600;font-variant-numeric:tabular-nums}.caja-rendicion__aside{margin:16px 0 0;color:var(--myn-muted);font-size:.84rem;line-height:1.5}
+.caja-rendicion__difference{margin:18px 0;padding:13px 15px;border:1px solid var(--myn-border);border-radius:8px;color:var(--myn-muted);font-weight:700;font-variant-numeric:tabular-nums}.caja-rendicion__difference[data-estado="cuadrado"]{border-color:#72b990;background:#e9f8ef;color:#17613b}.caja-rendicion__difference[data-estado="sobrante"]{border-color:#e0bd72;background:#fff7e4;color:#855600}.caja-rendicion__difference[data-estado="faltante"]{border-color:#e3a1a1;background:#fff0f0;color:#9f2b2b}
+.caja-rendicion__confirm{display:flex;align-items:flex-start;gap:10px;margin-bottom:18px;color:var(--myn-ink);font-size:.86rem}.caja-rendicion__confirm input{margin-top:3px}
+@media(max-width:800px){.caja-focus__amounts{grid-template-columns:1fr 1fr}.caja-focus__primary{grid-column:1/-1}.caja-rendicion__grid{grid-template-columns:1fr}}
+@media(max-width:600px){.caja-focus__head,.caja-rendicion__head{flex-direction:column}.caja-focus__head,.caja-focus__amounts>div,.caja-focus__breakdown,.caja-focus__actions{padding-left:16px;padding-right:16px}.caja-focus__amounts>div{min-height:108px}.caja-focus__amounts strong{font-size:1.3rem}.caja-focus__actions .btn{width:100%}.caja-focus__close{margin-left:0}.caja-rendicion__panel{padding:18px}}
