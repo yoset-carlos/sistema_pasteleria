@@ -9,6 +9,14 @@ El directorio público del dominio debe apuntar a `public/` dentro del proyecto.
 No publiques la raíz completa como DocumentRoot. Las carpetas `app/`, `docs/`,
 `tests/` y `tools/` no deben poder abrirse desde Internet.
 
+Si el hosting obliga a usar `public_html/` como DocumentRoot y el proyecto está
+allí con `app/` y `public/`, colocar el `.htaccess` de la raíz directamente en
+`public_html/`. La regla excluye `public/` antes de reenviar rutas para evitar
+una redirección interna repetida. En cPanel, activar «Show Hidden Files» para
+verificar el archivo oculto. Si el dominio devuelve HTTP 500, revisar el registro
+«Errors» de cPanel o `error_log` de esa carpeta; el código 500 por sí solo no
+identifica la causa. No compartir líneas del registro que contengan secretos.
+
 Estructura recomendada:
 
 ```text
