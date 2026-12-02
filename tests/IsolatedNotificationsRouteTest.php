@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-putenv('DB_NAME=sistemap_security_test_20261028');
 $_SERVER['HTTP_HOST'] = 'localhost';
 $_SERVER['SCRIPT_NAME'] = '/sistemap/public/index.php';
 $_SERVER['REQUEST_URI'] = '/sistemap/public/notificaciones';
 $_GET['url'] = 'notificaciones';
 
 require_once dirname(__DIR__) . '/app/config/config.php';
+if (DB_NAME !== 'sistemap_security_test_20261028') throw new RuntimeException('Configure la base sintética en .env antes de ejecutar esta prueba.');
 require_once APP_PATH . '/core/Database.php';
 
 $db = Database::getInstance();

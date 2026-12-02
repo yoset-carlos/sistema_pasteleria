@@ -6,7 +6,7 @@ Sustituir toda credencial que haya estado en código, copias locales, archivos d
 
 ## Estado local preparado
 
-- La aplicación lee secretos desde variables de entorno antes de consultar `app/config/secrets.local.php`.
+- La aplicación lee las credenciales desde `.env`; `app/config/secrets.local.php` ya no se consulta.
 - El archivo local de secretos y el directorio de estado del limitador de inicio de sesión están excluidos de Git.
 - Las reglas Apache bloquean archivos de respaldo, registros y extensiones sensibles desde la web.
 - Existe un respaldo local histórico llamado `app.zip`. Trátalo como comprometido hasta que sea cifrado, retirado o destruido conforme a la política de respaldos.
@@ -15,7 +15,7 @@ Sustituir toda credencial que haya estado en código, copias locales, archivos d
 
 1. Designar una ventana de mantenimiento y un responsable técnico para cada sistema: hosting, MySQL, proveedor de facturación y repositorio.
 2. Generar nuevas credenciales en cada proveedor. No reutilizar contraseñas ni claves antiguas.
-3. Registrar las nuevas credenciales solamente en variables de entorno del hosting o en el archivo privado `app/config/secrets.local.php`. No incluir valores en archivos PHP versionables.
+3. Registrar las nuevas credenciales en el archivo privado `.env` del entorno correspondiente. No incluir valores en archivos PHP versionables.
 4. Restringir el acceso al archivo privado y a los respaldos al usuario con el que se ejecuta PHP y a administradores del servidor. Verificar primero la identidad del proceso PHP para no bloquear Laragon o cPanel.
 5. Con datos ficticios y un proveedor simulado, comprobar inicio de sesión, lectura de catálogo y generación local de una venta. No emitir comprobantes reales durante esta verificación.
 6. En una ventana controlada, validar una sola operación autorizada contra el proveedor real y confirmar el resultado desde el panel del proveedor.

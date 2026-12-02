@@ -115,6 +115,8 @@
     cancelarConsulta();
     const secuencia = consultaSecuencia;
     consultaActual = new AbortController();
+    const nombreInicial = nombre.value;
+    const direccionInicial = direccion.value;
     buscarDocumento.disabled = true;
     mensajeConsulta('Consultando datos del cliente…', 'loading');
     try {
@@ -137,8 +139,8 @@
         mensajeConsulta('La consulta no devolvió un nombre. Ingrésalo manualmente.', 'error');
         return;
       }
-      nombre.value = nombreEncontrado.trim();
-      direccion.value = datos.direccion_completa || datos.direccion || '';
+      if (nombre.value === nombreInicial) nombre.value = nombreEncontrado.trim();
+      if (direccion.value === direccionInicial) direccion.value = datos.direccion_completa || datos.direccion || '';
       mensajeConsulta('Datos del cliente encontrados. Revisa que sean correctos.', 'success');
     } catch (error) {
       if (error.name !== 'AbortError' && secuencia === consultaSecuencia) {

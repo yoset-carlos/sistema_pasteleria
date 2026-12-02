@@ -7,8 +7,8 @@
  */
 const SECURITY_TEST_DB = 'sistemap_security_test_20261028';
 
-putenv('DB_NAME=' . SECURITY_TEST_DB);
 require_once dirname(__DIR__) . '/app/config/config.php';
+if (DB_NAME !== 'sistemap_security_test_20261028') throw new RuntimeException('Configure la base sintética en .env antes de ejecutar esta prueba.');
 require_once APP_PATH . '/core/Database.php';
 require_once APP_PATH . '/core/Model.php';
 require_once APP_PATH . '/models/Venta.php';

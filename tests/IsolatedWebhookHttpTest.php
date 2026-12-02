@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 // Prueba HTTP real del receptor, limitada a la base sintética y loopback.
 const WEBHOOK_TEST_DB = 'sistemap_security_test_20261028';
-putenv('DB_NAME=' . WEBHOOK_TEST_DB);
-putenv('SUNAT_API_SECRET=webhook-http-synthetic-secret');
 require_once dirname(__DIR__) . '/app/config/config.php';
+if (DB_NAME !== 'sistemap_security_test_20261028') throw new RuntimeException('Configure la base sintética en .env antes de ejecutar esta prueba.');
+if (SUNAT_API_SECRET !== 'webhook-http-synthetic-secret') throw new RuntimeException('Configure el secreto sintético en .env antes de ejecutar esta prueba.');
 
 $pdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET, DB_USER, DB_PASS,
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);

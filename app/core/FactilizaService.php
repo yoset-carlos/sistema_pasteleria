@@ -6,23 +6,8 @@ class FactilizaService {
     private $apiToken;
 
     public function __construct() {
-        $token = null;
-        try {
-            if (class_exists('Database')) {
-                $db = Database::getInstance();
-                $stmt = $db->query("SELECT factiliza_api_token FROM configuracion LIMIT 1");
-                $config = $stmt->fetch();
-                if ($config) {
-                    $token = $config->factiliza_api_token ?? null;
-                }
-            }
-        } catch (\Exception $e) {
-            // Fallback
-        }
-        
-        $this->apiUrl = defined('FACTILIZA_API_URL') ? FACTILIZA_API_URL : 'https://api.factiliza.com/v1';
-        // Nunca incluir un token de API de respaldo en el código publicado.
-        $this->apiToken = $token ?: (defined('FACTILIZA_API_TOKEN') ? FACTILIZA_API_TOKEN : '');
+        $this->apiUrl = rtrim(trim((string)FACTILIZA_API_URL), '/');
+        $this->apiToken = trim((string)FACTILIZA_API_TOKEN);
     }
 
     /**
@@ -40,7 +25,7 @@ class FactilizaService {
     }
 
     private function makeRequest($method, $endpoint, $data = []) {
-        if (empty($this->apiToken)) {
+        if (empty($this->apiToken) || empty($this->apiUrl)) {
             return [
                 'success' => false,
                 'message' => 'Token de API Factiliza no configurado'

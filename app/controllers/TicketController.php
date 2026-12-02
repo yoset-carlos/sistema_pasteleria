@@ -169,25 +169,13 @@ class TicketController extends Controller {
             $endpoint .= "?format={$format}";
         }
 
-        // Cargar credenciales desde BD
-        $urlBase = null;
-        $key = null;
-        $secret = null;
-        
-        try {
-            $db = Database::getInstance();
-            $stmt = $db->query("SELECT sunat_api_url, sunat_api_key, sunat_api_secret FROM configuracion LIMIT 1");
-            $config = $stmt->fetch();
-            if ($config) {
-                $urlBase = $config->sunat_api_url ?? null;
-                $key = $config->sunat_api_key ?? null;
-                $secret = $config->sunat_api_secret ?? null;
-            }
-        } catch (\Exception $e) {}
-
-        $urlBase = $urlBase ?: (defined('SUNAT_API_URL') ? SUNAT_API_URL : 'https://apisunatv2.kodevo.es/api/v1');
-        $key = $key ?: (defined('SUNAT_API_KEY') ? SUNAT_API_KEY : '');
-        $secret = $secret ?: (defined('SUNAT_API_SECRET') ? SUNAT_API_SECRET : '');
+        $urlBase = trim((string)SUNAT_API_URL);
+        $key = trim((string)SUNAT_API_KEY);
+        $secret = trim((string)SUNAT_API_SECRET);
+        if ($urlBase === '' || $key === '' || $secret === '') {
+            http_response_code(503);
+            exit('La API de facturación no está configurada en el entorno.');
+        }
 
         // Si la urlBase ya termina en /v1, no duplicarlo. Si no termina en /v1, agregarlo.
         $urlBaseTrimmed = rtrim($urlBase, '/');

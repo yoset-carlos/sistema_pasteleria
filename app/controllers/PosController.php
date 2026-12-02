@@ -114,12 +114,13 @@ class PosController extends Controller {
                 $data['items'] = $validated['items'];
                 $data['total'] = $validated['total'];
                 $data['pagos'] = $validated['pagos'];
-                if (!is_string($data['cliente'] ?? '') || !is_string($data['cliente_documento'] ?? '')) {
+                if (!is_string($data['cliente'] ?? '') || !is_string($data['cliente_documento'] ?? '') || !is_string($data['cliente_direccion'] ?? '')) {
                     throw new InvalidArgumentException('Datos de cliente inválidos.');
                 }
                 $data['cliente'] = trim($data['cliente'] ?? '');
                 $data['cliente_documento'] = trim($data['cliente_documento'] ?? '');
-                if (mb_strlen($data['cliente']) > 100 || strlen($data['cliente_documento']) > 11) {
+                $data['cliente_direccion'] = trim($data['cliente_direccion'] ?? '');
+                if (mb_strlen($data['cliente']) > 100 || strlen($data['cliente_documento']) > 11 || mb_strlen($data['cliente_direccion']) > 255) {
                     throw new InvalidArgumentException('Datos de cliente demasiado largos.');
                 }
                 $data['tipo_comprobante'] = $data['tipo_comprobante'] ?? 'TICKET';

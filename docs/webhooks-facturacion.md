@@ -77,8 +77,8 @@ funciona si el streaming no está disponible.
 
 1. Aplicar `docs/migrations/2026-10-29-webhooks-facturacion.sql` únicamente
    en una base de pruebas con datos ficticios.
-2. Configurar en esa base el mismo secreto de API usado para firmar el ejemplo
-   local, o inyectarlo por variable de entorno local.
+2. Configurar en el `.env` del entorno aislado el secreto sintético usado para
+   firmar el ejemplo local. No usar credenciales de producción.
 3. Enviar un `POST` a la URL local con un JSON sintético y una firma HMAC
    correcta calculada sobre los bytes exactos del JSON.
 4. Confirmar que aparece una sola notificación y que la venta vinculada cambia

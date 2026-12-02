@@ -568,8 +568,11 @@ function resolverIconoLucidePos($nombre, $catId) {
                         <input type="text" class="form-control border-start-0" placeholder="Cliente General" aria-label="Nombre del cliente" id="clienteNombre">
                     </div>
                 </div>
-                <input type="hidden" id="clienteDireccion" value="-">
-                <div id="msgCliente" class="small mt-1 d-none"></div>
+                <div id="bloqueClienteDireccion" class="mt-2 d-none">
+                    <label for="clienteDireccion" class="form-label mb-1">Dirección del cliente <span class="text-muted">(opcional)</span></label>
+                    <input type="text" class="form-control form-control-sm" id="clienteDireccion" maxlength="255" autocomplete="street-address">
+                </div>
+                <div id="msgCliente" class="small mt-1 d-none" role="status" aria-live="polite"></div>
 
                 <div id="bloqueSerieCorrelativo" class="d-none mt-2">
                     <div class="row g-2 align-items-center">

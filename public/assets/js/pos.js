@@ -271,10 +271,26 @@ function reimprimirUltimo() {
 }
 
 // --- NUEVAS FUNCIONES SUNAT ---
+let consultaClienteActual = null;
+let secuenciaConsultaCliente = 0;
+
+function cancelarConsultaCliente() {
+    secuenciaConsultaCliente++;
+    if (consultaClienteActual) consultaClienteActual.abort();
+    consultaClienteActual = null;
+    document.getElementById('spinnerSearchWrap')?.classList.add('d-none');
+}
+
 function cambiarTipoComprobante() {
     const tipo = document.querySelector('input[name="tipoComprobante"]:checked').value;
     const txtDoc = document.getElementById('clienteDocumento');
     const txtNombre = document.getElementById('clienteNombre');
+    cancelarConsultaCliente();
+    txtDoc.value = '';
+    txtNombre.value = '';
+    document.getElementById('clienteDireccion').value = '';
+    document.getElementById('bloqueClienteDireccion').classList.toggle('d-none', tipo === 'TICKET');
+    document.getElementById('msgCliente').classList.add('d-none');
 
     if (tipo === 'FACTURA') {
         txtDoc.placeholder = 'RUC (11 dígitos)';
@@ -335,6 +351,10 @@ function cambiarTipoComprobante() {
 
 function validarLongitudDoc(doc) {
     const tipo = document.querySelector('input[name="tipoComprobante"]:checked').value;
+    cancelarConsultaCliente();
+    document.getElementById('clienteNombre').value = '';
+    document.getElementById('clienteDireccion').value = '';
+    document.getElementById('msgCliente').classList.add('d-none');
 
     // Auto-disparar búsqueda si tiene la longitud exacta
     if (tipo === 'BOLETA' && doc.length === 8) {
@@ -349,42 +369,46 @@ function consultarFactiliza() {
     const spinnerWrap = document.getElementById('spinnerSearchWrap');
     const msg = document.getElementById('msgCliente');
     const txtNombre = document.getElementById('clienteNombre');
+    const txtDireccion = document.getElementById('clienteDireccion');
+    const tipo = document.querySelector('input[name="tipoComprobante"]:checked').value;
 
-    if (doc.length !== 8 && doc.length !== 11) {
+    if (!((tipo === 'BOLETA' && /^\d{8}$/.test(doc)) || (tipo === 'FACTURA' && /^\d{11}$/.test(doc)))) {
         return;
     }
+    cancelarConsultaCliente();
+    const secuencia = secuenciaConsultaCliente;
+    const controlador = new AbortController();
+    consultaClienteActual = controlador;
+    const nombreInicial = txtNombre.value;
+    const direccionInicial = txtDireccion.value;
 
     // UI Feedback
     if (spinnerWrap) spinnerWrap.classList.remove('d-none');
     msg.classList.add('d-none');
     msg.classList.remove('text-danger', 'text-success');
 
-    fetch(`${BASE_URL}/pos/consultar_documento?doc=${doc}`)
+    fetch(`${BASE_URL}/pos/consultar_documento?doc=${encodeURIComponent(doc)}`, { signal: controlador.signal })
         .then(res => res.json())
         .then(res => {
+            if (secuencia !== secuenciaConsultaCliente || document.getElementById('clienteDocumento').value !== doc) return;
             if (res.success && res.data) {
                 if (doc.length === 8) {
                     // Normalización: intentar nombre_completo, o concatenar apellidos
                     const d = res.data;
-                    txtNombre.value = d.nombre_completo ||
+                    const nombreEncontrado = d.nombre_completo ||
                         ((d.nombres || d.nombre || '') + ' ' +
                             (d.apellido_paterno || d.paterno || '') + ' ' +
                             (d.apellido_materno || d.materno || '')).trim();
                     
-                    let direccion = '-';
-                    if (d.direccion_completa) direccion = d.direccion_completa;
-                    else if (d.direccion) direccion = d.direccion;
-                    document.getElementById('clienteDireccion').value = direccion;
+                    if (txtNombre.value === nombreInicial) txtNombre.value = nombreEncontrado;
+                    if (txtDireccion.value === direccionInicial) txtDireccion.value = d.direccion_completa || d.direccion || '';
 
                 } else {
-                    txtNombre.value = res.data.nombre_o_razon_social || res.data.razon_social || '';
+                    if (txtNombre.value === nombreInicial) txtNombre.value = res.data.nombre_o_razon_social || res.data.razon_social || '';
                     
-                    let direccion = '-';
-                    if (res.data.direccion_completa) direccion = res.data.direccion_completa;
-                    else if (res.data.direccion) direccion = res.data.direccion;
-                    document.getElementById('clienteDireccion').value = direccion;
+                    if (txtDireccion.value === direccionInicial) txtDireccion.value = res.data.direccion_completa || res.data.direccion || '';
                 }
-                msg.innerText = "¡Cliente encontrado!";
+                msg.innerText = "Cliente encontrado. Revisa sus datos antes de emitir.";
                 msg.classList.add('text-success');
                 msg.classList.remove('d-none');
             } else {
@@ -396,12 +420,15 @@ function consultarFactiliza() {
             }
         })
         .catch(err => {
+            if (err.name === 'AbortError' || secuencia !== secuenciaConsultaCliente) return;
             console.error('Error Factiliza:', err);
             msg.innerText = "Error al conectar con la API.";
             msg.classList.add('text-danger');
             msg.classList.remove('d-none');
         })
         .finally(() => {
+            if (secuencia !== secuenciaConsultaCliente) return;
+            consultaClienteActual = null;
             const spinnerWrap = document.getElementById('spinnerSearchWrap');
             if (spinnerWrap) spinnerWrap.classList.add('d-none');
         });
@@ -1138,7 +1165,7 @@ function finalizarVentaNuevo() {
     const tipoComprobante = document.querySelector('input[name="tipoComprobante"]:checked').value;
     const documentoCliente = document.getElementById('clienteDocumento').value;
     const nombreCliente = document.getElementById('clienteNombre').value || 'Cliente General';
-    const direccionCliente = document.getElementById('clienteDireccion') ? document.getElementById('clienteDireccion').value : '-';
+    const direccionCliente = document.getElementById('clienteDireccion') ? document.getElementById('clienteDireccion').value.trim() : '';
 
     // Validación Sunat
     if (tipoComprobante === 'FACTURA') {

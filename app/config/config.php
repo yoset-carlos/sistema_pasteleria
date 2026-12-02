@@ -8,17 +8,23 @@ $basePath = isset($_SERVER['SCRIPT_NAME']) ? rtrim(dirname($_SERVER['SCRIPT_NAME
 define('BASE_URL', $protocol . '://' . $host . $basePath);
 
 // Base de datos
-$localSecrets = is_file(__DIR__ . '/secrets.local.php')
-    ? require __DIR__ . '/secrets.local.php' : [];
 $envPath = dirname(__DIR__, 2) . '/.env';
-$envFile = is_file($envPath) ? @parse_ini_file($envPath, false, INI_SCANNER_RAW) : [];
+if (!is_file($envPath)) {
+    error_log('Configuración: falta el archivo .env o no se puede leer.');
+    http_response_code(503);
+    exit('No se encuentra disponible la configuración del sistema. Contacta al administrador.');
+}
+$envFile = @parse_ini_file($envPath, false, INI_SCANNER_RAW);
 if ($envFile === false) {
-    throw new RuntimeException('No se pudo leer la configuración privada del entorno.');
+    error_log('Configuración: el archivo .env tiene un formato inválido.');
+    http_response_code(503);
+    exit('El formato de configuración del sistema es inválido. Contacta al administrador.');
 }
 foreach (['DB_HOST', 'DB_USER', 'DB_PASS', 'DB_NAME', 'SUNAT_API_URL', 'SUNAT_API_KEY', 'SUNAT_API_SECRET', 'SUNAT_API_TOKEN', 'FACTILIZA_API_URL', 'FACTILIZA_API_TOKEN'] as $name) {
-    $fromEnvironment = getenv($name);
-    define($name, $fromEnvironment !== false ? $fromEnvironment : ($envFile[$name] ?? $localSecrets[$name] ?? ''));
+    define($name, (string)($envFile[$name] ?? ''));
 }
+define('HCAPTCHA_SITE_KEY', (string)($envFile['HCAPTCHA_SITE_KEY'] ?? ''));
+define('HCAPTCHA_SECRET_KEY', (string)($envFile['HCAPTCHA_SECRET_KEY'] ?? ''));
 define('DB_CHARSET', 'utf8mb4');
 
 // Zona horaria

@@ -42,17 +42,11 @@ Estructura recomendada:
 - `*.sql`, `*.bak`, `*.log`, `error_log`
 - Copias de bases de datos, claves, tokens, certificados y capturas con datos.
 
-En producción, los secretos deben existir como variables de entorno o como
-`app/config/secrets.local.php`, creado directamente en el servidor y con
-permisos de lectura solo para PHP y administradores.
-
-También se admite `/home/USUARIO/sistemap/.env`, fuera de `public/`. Crear ese
-archivo directamente en cPanel usando `.env.example` como plantilla; no subirlo
-al repositorio ni dentro del ZIP. Usar valores entre comillas dobles y escapar
-comillas y barras invertidas según la sintaxis INI de PHP. La prioridad es:
-variables del proceso PHP, luego `.env`, luego `app/config/secrets.local.php`.
-La configuración fiscal guardada en la tabla `configuracion` tiene prioridad
-para `SunatService`; comprobar allí qué credenciales usa el sistema sin mostrarlas.
+El sistema lee la configuración privada únicamente desde `.env`, en la raíz del
+proyecto y fuera de `public/`. Las variables del proceso, `secrets.local.php` y
+las credenciales antiguas de la tabla `configuracion` no se usan para conectar
+las APIs. Crear `.env` por separado en cada entorno; nunca incluirlo en el ZIP
+ni en Git. La pantalla de configuración solo indica si las variables existen.
 
 Para esta entrega, crear `.env` en la carpeta del proyecto, al mismo nivel que
 `app/` y `public/`, con las claves de `.env.example`: `DB_HOST`, `DB_USER`,
@@ -136,7 +130,7 @@ separado en producción y en cualquier entorno de prueba.
 
 | Área | Archivos principales | Acción al publicar |
 | --- | --- | --- |
-| Secretos | `app/config/config.php`, `.gitignore` | Conservar `secrets.local.php` y rotar valores fuera del ZIP. |
+| Secretos | `app/config/config.php`, `.gitignore` | Configurar `.env` fuera del DocumentRoot y rotar valores fuera del ZIP. |
 | Sesiones y acceso | `app/core/Session.php`, `app/core/LoginThrottle.php`, controladores | Confirmar inicio/cierre de sesión por HTTPS. Dar permiso de escritura a `app/runtime/` solo al usuario PHP. |
 | Ventas y stock | `app/core/SalePricing.php`, `app/models/Venta.php`, `app/models/Producto.php` | Aplicar antes la migración de correlativos. Probar una venta autorizada después del despliegue. |
 | Facturación | `app/core/SunatService.php`, `app/Services/FacturacionService.php` | Confirmar las credenciales y no repetir comprobantes por fallos de red; el cliente ahora envía una clave de idempotencia por venta. |
@@ -150,7 +144,7 @@ separado en producción y en cualquier entorno de prueba.
 | --- | --- | --- |
 | Directorios de código | `0755` | Lectura y ejecución por PHP. |
 | Archivos PHP, CSS y JS | `0644` | Lectura por PHP y servidor web. |
-| `app/config/secrets.local.php` | `0640` o más restrictivo | Solo PHP y administración. |
+| `.env` | `0640` o más restrictivo | Solo PHP y administración; fuera del DocumentRoot. |
 | `app/config/.totp.key` | `0640` o más restrictivo | Conserva el acceso a secretos TOTP cifrados. |
 | `app/runtime/` | `0750` o `0770` según usuario PHP | Limitador de inicio de sesión. |
 | `public/assets/img/` | `0755` o `0775` según usuario PHP | Subidas de imágenes validadas. |
@@ -184,6 +178,7 @@ Cada cambio debe añadir una fila antes de publicarse:
 | 2026-10-28 | Refuerzo de seguridad inicial | Ver tabla anterior | `2026-10-28-ventas-correlativo-atomico.sql` | Lista posterior al despliegue | Pendiente |
 | 2026-10-29 | Notificaciones de facturación, Toast y reenvío manual | `app/controllers/NotificacionesController.php`, `app/controllers/WebhooksController.php`, `app/core/WebhookFacturacion.php`, `app/core/SunatService.php`, `app/controllers/ReportesController.php`, `app/models/NotificacionFacturacion.php`, `app/views/notificaciones/`, `app/views/layouts/myn_header.php`, `app/views/layouts/myn_footer.php`, `app/views/layouts/myn_sidebar.php`, `public/assets/css/notificaciones.css`, `public/assets/css/fiscal-toasts.css`, `public/assets/css/myn.css`, `public/assets/js/fiscal-toasts.js` | `2026-10-29-webhooks-facturacion.sql` | Revisar la interfaz y el Toast de aceptación, rechazo y timeout con datos ficticios; probar firma, duplicados y permisos en entorno aislado antes de configurar el webhook público. Consultar `docs/webhooks-facturacion.md`. | Pendiente |
 | 2026-10-29 | Avisos en tiempo real | `app/controllers/NotificacionesController.php`, `public/assets/js/fiscal-toasts.js` | Ninguno adicional | Verificar que cPanel transmite `text/event-stream` sin buffering y que la alternativa de dos segundos funciona; revisar límites de procesos PHP. | Pendiente |
+| 2026-10-29 | Configuración exclusiva por .env y diagnóstico de emisión | `app/config/config.php`, `app/core/SunatService.php`, `app/core/FactilizaService.php`, `app/controllers/TicketController.php`, `app/controllers/ConfiguracionController.php`, `app/controllers/FacturacionController.php`, `app/models/Venta.php`, `app/views/configuracion/api.php` | Ninguno adicional | Crear y completar .env de producción antes de actualizar; verificar descargas y mensajes con servicios simulados. | Pendiente |
 
 No realices `git push`, cambios de DNS ni emisiones fiscales como parte de la
 subida de archivos. Esas operaciones requieren una autorización y verificación

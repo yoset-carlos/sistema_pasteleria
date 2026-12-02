@@ -191,8 +191,19 @@ class Venta extends Model {
             if ($manejarTransaccion && $db->inTransaction()) {
                 $db->rollBack();
             }
-            error_log("ERROR en Venta::registrar: " . $e->getMessage());
-            return ['success' => false, 'error' => 'No se pudo registrar la venta.'];
+            $referencia = bin2hex(random_bytes(4));
+            $driverCode = $e instanceof PDOException ? (int)($e->errorInfo[1] ?? 0) : 0;
+            $mensaje = match (true) {
+                $e->getMessage() === 'No se pudo descontar el stock.' => 'No se pudo descontar el stock. Revisa la disponibilidad del producto.',
+                $e->getMessage() === 'La serie alcanzó el límite de correlativos.' => 'La serie alcanzó el límite de correlativos. Solicita al administrador revisar la numeración.',
+                in_array($driverCode, [1146, 1054], true) => 'La estructura de la base de datos está incompleta o desactualizada. Solicita al administrador revisar las migraciones.',
+                $driverCode === 1062 => 'La operación entra en conflicto con un registro existente. Solicita al administrador revisar la numeración.',
+                in_array($driverCode, [1451, 1452], true) => 'No se pudo relacionar la operación con un registro necesario. Solicita al administrador revisar los datos vinculados.',
+                in_array($driverCode, [1205, 1213], true) => 'La base de datos está ocupada. Espera unos segundos y vuelve a intentarlo.',
+                default => 'No se pudo guardar la venta. Comunica la referencia al administrador.',
+            };
+            error_log('Venta::registrar referencia=' . $referencia . ' tipo=' . get_class($e) . ' sqlstate=' . ($e instanceof PDOException ? $e->getCode() : 'n/a') . ' mysql=' . $driverCode);
+            return ['success' => false, 'error' => $mensaje . ' Referencia: ' . $referencia . '.'];
         }
     }
 

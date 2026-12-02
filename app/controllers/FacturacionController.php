@@ -184,6 +184,13 @@ class FacturacionController extends Controller
             $serie = is_string($_POST['serie'] ?? null) ? strtoupper(trim($_POST['serie'])) : '';
             $documento = trim((string)($_POST['cliente_documento'] ?? ''));
             $cliente = trim((string)($_POST['cliente_nombre'] ?? ''));
+            if (!is_string($_POST['cliente_direccion'] ?? '')) {
+                throw new InvalidArgumentException('La dirección del cliente no es válida.');
+            }
+            $direccion = trim($_POST['cliente_direccion'] ?? '');
+            if (mb_strlen($direccion) > 255) {
+                throw new InvalidArgumentException('La dirección del cliente no puede superar los 255 caracteres.');
+            }
             $metodo = $_POST['metodo_pago'] ?? '';
             if (!in_array($tipo, ['BOLETA', 'FACTURA'], true)
                 || !in_array($metodo, ['EFECTIVO', 'TARJETA', 'YAPE', 'PLIN', 'TRANSFERENCIA'], true)) {
@@ -238,12 +245,16 @@ class FacturacionController extends Controller
                 'items' => $items, 'metodo_pago' => $metodo,
                 'referencia_pago' => trim((string)($_POST['referencia_pago'] ?? '')),
             ]);
-            if (empty($resultado['success'])) throw new RuntimeException('No se pudo registrar la operación. Revisa los datos e inténtalo de nuevo.');
+            if (empty($resultado['success'])) {
+                $_SESSION['facturacion_form_nonce'] = bin2hex(random_bytes(16));
+                $this->view('facturacion/emitir', ['productos' => $productos, 'error' => $resultado['error'] ?? 'No se pudo guardar la venta. Contacta al administrador.', 'seriesIniciales' => $seriesIniciales]);
+                return;
+            }
             $ventaRegistradaId = (int)$resultado['venta_id'];
             (new FacturacionService())->emitirComprobanteSunat($resultado, [
                 'tipo_comprobante' => $tipo, 'serie' => $serie,
                 'cliente' => $cliente, 'cliente_documento' => $documento,
-                'cliente_direccion' => trim((string)($_POST['cliente_direccion'] ?? '')),
+                'cliente_direccion' => $direccion,
             ], $venta);
             Audit::log('EMISION_EXTERNA', 'ventas', (int)$resultado['venta_id'], 'Comprobante ' . $tipo . ' fuera de caja; estado SUNAT: ' . ($resultado['sunat']['estado'] ?? 'SIN_RESPUESTA'));
             $_SESSION['facturacion_abrir_comprobante'] = (int)$resultado['venta_id'];

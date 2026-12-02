@@ -7,32 +7,13 @@ class SunatService {
     private $apiSecret;
 
     public function __construct() {
-        $url = null;
-        $key = null;
-        $secret = null;
-        
-        try {
-            if (class_exists('Database')) {
-                $db = Database::getInstance();
-                $stmt = $db->query("SELECT sunat_api_url, sunat_api_key, sunat_api_secret FROM configuracion LIMIT 1");
-                $config = $stmt->fetch();
-                if ($config) {
-                    $url = $config->sunat_api_url ?? null;
-                    $key = $config->sunat_api_key ?? null;
-                    $secret = $config->sunat_api_secret ?? null;
-                }
-            }
-        } catch (\Exception $e) {
-            // Fallback to constants
-        }
-        
-        $url = $url ?: (defined('SUNAT_API_URL') ? SUNAT_API_URL : 'https://apisunatv2.kodevo.es/api/v1');
-        $key = $key ?: (defined('SUNAT_API_KEY') ? SUNAT_API_KEY : '');
-        $secret = $secret ?: (defined('SUNAT_API_SECRET') ? SUNAT_API_SECRET : '');
+        $this->apiUrl = rtrim(trim((string)SUNAT_API_URL), '/');
+        $this->apiKey = trim((string)SUNAT_API_KEY);
+        $this->apiSecret = trim((string)SUNAT_API_SECRET);
+    }
 
-        $this->apiUrl   = rtrim($url, '/');
-        $this->apiKey    = $key;
-        $this->apiSecret = $secret;
+    private function configurada(): bool {
+        return $this->apiUrl !== '' && $this->apiKey !== '' && $this->apiSecret !== '';
     }
 
     // ─── Cabeceras de autenticación ──────────────────────────────────────────
@@ -257,6 +238,7 @@ class SunatService {
      * @return array ['success' => bool, 'content' => string, 'filename' => string, 'error' => string]
      */
     public function descargarArchivo(string $tipo, int $id, string $archivo, string $format = 'a4'): array {
+        if (!$this->configurada()) return ['success' => false, 'error' => 'Configura la API de facturación en .env.'];
         $endpoint = "/{$tipo}/{$id}/{$archivo}";
         if ($archivo === 'pdf') {
             $fmt = ($format === '80mm') ? 'ticket-80' : (($format === '58mm') ? 'ticket-58' : 'a4');
@@ -308,6 +290,7 @@ class SunatService {
      * @param string $format  'a4' | '80mm'  (solo para pdf)
      */
     public function proxyDescarga(string $tipo, int $id, string $archivo, string $format = 'a4'): void {
+        if (!$this->configurada()) { http_response_code(503); exit('Configura la API de facturación en .env.'); }
         $endpoint = "/{$tipo}/{$id}/{$archivo}";
         if ($archivo === 'pdf') {
             if ($format === '80mm') {
@@ -367,6 +350,7 @@ class SunatService {
 
     // ─── HTTP helper ─────────────────────────────────────────────────────────
     private function makeRequest(string $method, string $endpoint, array $data = [], array $extraHeaders = []): array {
+        if (!$this->configurada()) return ['success' => false, 'message' => 'Falta configurar la URL, clave o secreto de facturación en .env.', 'http_code' => 0];
         $url  = $this->apiUrl . $endpoint;
         $curl = curl_init();
 
