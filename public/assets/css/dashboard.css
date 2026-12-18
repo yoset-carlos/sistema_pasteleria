@@ -6,17 +6,18 @@
 
 .dashboard-shell {
     --dash-gap: 20px;
-    --dash-radius: var(--myn-radius-card, 12px);
+    --dash-radius: 16px;
     --dash-line: var(--myn-border);
-    --dash-card-shadow: var(--myn-card-glow), var(--myn-shadow);
-    --dash-card-shadow-hover: var(--myn-card-glow), 0 2px 4px rgb(16 24 40 / .06), 0 14px 28px -14px rgb(16 24 40 / .24);
+    --dash-card-shadow: 0 1px 2px rgba(11, 18, 32, .04), 0 8px 24px -14px rgba(23, 70, 117, .22);
+    --dash-card-shadow-hover: 0 2px 4px rgba(11, 18, 32, .05), 0 16px 32px -16px rgba(23, 70, 117, .34);
     display: grid;
     gap: var(--dash-gap);
     color: var(--myn-ink);
 }
 html[data-theme="dark"] .dashboard-shell {
-    --dash-card-shadow: var(--myn-card-glow), var(--myn-shadow);
-    --dash-card-shadow-hover: var(--myn-card-glow), 0 2px 4px rgb(0 0 0 / .4), 0 16px 32px -14px rgb(0 0 0 / .8);
+    --dash-line: #1c2a40;
+    --dash-card-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+    --dash-card-shadow-hover: 0 10px 28px -14px rgba(0, 0, 0, .6);
 }
 .dashboard-shell > .alert { margin: 0; }
 
@@ -29,7 +30,7 @@ html[data-theme="dark"] .dashboard-shell {
 .dash-status { padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--myn-surface-2); color: var(--myn-muted); font-size: 13px; font-weight: 600; }
 .dash-status::before { width: 8px; height: 8px; border-radius: 50%; background: var(--myn-muted); content: ''; }
 .dash-status.is-open { background: var(--myn-success-soft); color: var(--myn-success); }
-.dash-status.is-open::before { background: var(--myn-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--myn-success) 22%, transparent); }
+.dash-status.is-open::before { background: var(--myn-success); box-shadow: 0 0 0 3px rgba(76, 187, 131, .18); }
 
 .dash-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dash-action {
@@ -69,10 +70,13 @@ html[data-theme="dark"] .dashboard-shell {
 .dash-kpi-value small { color: var(--myn-muted); font-size: 16px; font-weight: 600; letter-spacing: 0; }
 .dash-kpi-meta { margin: auto 0 0; padding-top: 4px; overflow: hidden; color: var(--myn-muted); font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Tarjeta protagonista: la venta del día. Ya no es un bloque azul lleno:
-   lleva el tono de marca (placa del ícono y filo superior, ver ui.css) y la
-   cifra algo más grande, para que destaque sin gritar. */
-.dash-kpi--hero .dash-kpi-value { font-size: clamp(26px, 2.5vw, 34px); }
+/* Tarjeta protagonista: la venta del día. */
+.dash-kpi--hero { border-color: transparent; background: var(--myn-primary); box-shadow: 0 16px 32px -18px rgba(var(--myn-primary-rgb), .9); }
+html[data-theme="light"] .dash-kpi--hero { background: #1d5288; }
+.dash-kpi--hero .dash-kpi-head p, .dash-kpi--hero .dash-kpi-value, .dash-kpi--hero .dash-kpi-meta { color: var(--myn-on-primary); }
+.dash-kpi--hero .dash-kpi-meta { opacity: .85; }
+.dash-kpi--hero .dash-kpi-icon { background: rgba(255, 255, 255, .16); color: var(--myn-on-primary); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+html[data-theme="dark"] .dash-kpi--hero .dash-kpi-icon { background: rgba(8, 21, 34, .14); box-shadow: inset 0 0 0 1px rgba(8, 21, 34, .2); }
 
 /* Medidor (ocupación y medios de pago). */
 .dash-meter { display: block; height: 6px; margin-top: 4px; border-radius: 999px; background: var(--myn-primary-soft); overflow: hidden; }
