@@ -33,7 +33,7 @@
                     <button class="btn btn-outline-danger btn-sm rounded-pill px-3 py-2 d-flex align-items-center gap-2 border-opacity-25" data-bs-toggle="modal" data-bs-target="#modalGestionMesas">
                         <i class="bi bi-trash3 fs-6"></i> <span>Gestionar mesas</span>
                     </button>
-                    <a href="<?= BASE_URL ?>/mesas/crear" class="btn btn-primary rounded-pill px-4 py-2 d-flex align-items-center gap-2 shadow-sm border-0" style="background: linear-gradient(135deg, var(--bakery-pink), var(--bakery-coral));">
+                    <a href="<?= BASE_URL ?>/mesas/crear" class="btn btn-primary rounded-pill px-4 py-2 d-flex align-items-center gap-2 shadow-sm border-0" style="background: var(--myn-primary);">
                         <i class="bi bi-plus-lg fs-5"></i> <span class="fw-bold">Añadir Mesa</span>
                     </a>
                     <?php endif; ?>

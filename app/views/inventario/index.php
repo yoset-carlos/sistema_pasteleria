@@ -156,7 +156,7 @@
 }
 .btn-carta-primary:hover {
     background: var(--myn-primary-dark); color: #fff;
-    transform: translateY(-1px); box-shadow: 0 4px 14px rgba(244,140,6,.35);
+    transform: translateY(-1px); box-shadow: 0 4px 14px rgba(var(--myn-primary-rgb),.35);
 }
 .carta-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .carta-tab {
@@ -183,7 +183,7 @@
     font-size: .9rem; background: var(--myn-surface); color: var(--myn-ink);
     outline: none; transition: border-color .18s ease, box-shadow .18s ease;
 }
-.carta-search-input:focus { border-color: var(--myn-primary); box-shadow: 0 0 0 3px rgba(244,140,6,.12); }
+.carta-search-input:focus { border-color: var(--myn-primary); box-shadow: 0 0 0 3px rgba(var(--myn-primary-rgb),.12); }
 .carta-select {
     padding: .5rem .9rem; border: 1.5px solid var(--myn-border);
     border-radius: 10px; font-size: .875rem; background: var(--myn-surface);

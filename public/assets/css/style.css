@@ -39,7 +39,7 @@
 }
 
 .bg-mint {
-    background-color: var(--bakery-mint) !important;
+    background-color: var(--myn-success) !important;
     color: white !important;
 }
 
@@ -227,13 +227,13 @@ h6 {
 }
 
 .btn-success {
-    background: linear-gradient(135deg, var(--bakery-mint), #2ECC71);
+    background: var(--myn-success);
     border: none;
     color: white;
 }
 
 .btn-warning {
-    background: linear-gradient(135deg, #F39C12, #E67E22);
+    background: var(--myn-warning);
     border: none;
     color: white;
 }

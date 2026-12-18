@@ -38,6 +38,15 @@ class Router
         }
 
         $params = array_slice($parts, 2);
+
+        // Una dirección incompleta (p. ej. /productos/editar sin id) debe
+        // responder 404 en lugar de un error fatal con la traza del servidor.
+        $required = (new ReflectionMethod($controller, $methodName))->getNumberOfRequiredParameters();
+        if (count($params) < $required) {
+            $this->error404('Faltan datos en la dirección solicitada');
+            return;
+        }
+
         call_user_func_array([$controller, $methodName], $params);
     }
 

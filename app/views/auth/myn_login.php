@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f48c06">
+    <meta name="theme-color" content="#174675">
     <title>Iniciar sesión · MYN SYSTEMS</title>
     <script src="<?= BASE_URL ?>/assets/js/theme.js?v=<?= filemtime(PUBLIC_PATH . '/assets/js/theme.js') ?>"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">

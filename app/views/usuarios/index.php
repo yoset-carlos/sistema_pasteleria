@@ -286,7 +286,7 @@
         <div class="modal-content myn-modal-card">
             <div class="modal-header myn-modal-header">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="myn-modal-icon-badge" style="background:var(--myn-warning-soft); color:#b85f00;">
+                    <div class="myn-modal-icon-badge" style="background:var(--myn-warning-soft); color:var(--myn-warning);">
                         <i class="bi bi-key-fill"></i>
                     </div>
                     <div>
@@ -414,7 +414,7 @@
     transition:background .18s, transform .15s, box-shadow .15s; text-decoration:none; white-space:nowrap;
     cursor:pointer;
 }
-.btn-carta-primary:hover { background:var(--myn-primary-dark); color:#fff; transform:translateY(-1px); box-shadow:0 4px 14px rgba(244,140,6,.35); }
+.btn-carta-primary:hover { background:var(--myn-primary-dark); color:#fff; transform:translateY(-1px); box-shadow:0 4px 14px rgba(var(--myn-primary-rgb),.35); }
 
 .carta-btn-cancel {
     background:var(--myn-field); color:var(--myn-ink); border:1.5px solid var(--myn-border);
@@ -446,7 +446,7 @@
     background:var(--myn-field); border:1px solid var(--myn-border); border-radius:8px;
     font-size:.88rem; color:var(--myn-ink); outline:none; transition:border-color .15s, box-shadow .15s;
 }
-.carta-search-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(244,140,6,.15); }
+.carta-search-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(var(--myn-primary-rgb),.15); }
 .carta-select {
     height:38px; padding:0 28px 0 12px; background:var(--myn-field);
     border:1px solid var(--myn-border); border-radius:8px; font-size:.88rem;
@@ -547,7 +547,7 @@
     border:1.5px solid var(--myn-border); border-radius:10px;
     outline:none; transition:border-color .15s, box-shadow .15s;
 }
-.myn-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(244,140,6,.15); }
+.myn-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(var(--myn-primary-rgb),.15); }
 .myn-input-group { position:relative; }
 .myn-input-prefix {
     position:absolute; left:12px; top:50%; transform:translateY(-50%);

@@ -139,7 +139,7 @@
     border:1.5px solid var(--myn-border); border-radius:10px;
     outline:none; transition:border-color .15s, box-shadow .15s;
 }
-.myn-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(244,140,6,.15); }
+.myn-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(var(--myn-primary-rgb),.15); }
 .myn-input-group { position:relative; }
 .myn-input-prefix {
     position:absolute; left:12px; top:50%; transform:translateY(-50%);
@@ -160,7 +160,7 @@
     padding:.65rem 1.4rem; font-size:.9rem; font-weight:600; letter-spacing:-.01em;
     transition:background .18s, transform .15s, box-shadow .15s; cursor:pointer;
 }
-.btn-carta-primary:hover { background:var(--myn-primary-dark); color:#fff; transform:translateY(-1px); box-shadow:0 4px 14px rgba(244,140,6,.35); }
+.btn-carta-primary:hover { background:var(--myn-primary-dark); color:#fff; transform:translateY(-1px); box-shadow:0 4px 14px rgba(var(--myn-primary-rgb),.35); }
 
 .carta-btn-cancel {
     background:var(--myn-field); color:var(--myn-ink); border:1.5px solid var(--myn-border);

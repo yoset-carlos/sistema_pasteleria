@@ -11,7 +11,7 @@ $isActive = $isActive ?? static fn(string $name, ?string $sub = null): string =>
 <aside class="myn-sidebar" id="mynSidebar" aria-label="Navegación principal">
     <div class="myn-brand">
         <a href="<?= BASE_URL ?>/dashboard" class="myn-brand-link" aria-label="Ir al inicio">
-            <span class="myn-brand-mark">M</span>
+            <span class="myn-brand-mark myn-brand-mark--logo"><img src="<?= BASE_URL ?>/assets/img/logos/sidebar_mark.png" alt="" aria-hidden="true" width="55" height="36"></span>
             <span class="myn-brand-copy"><strong>MYN Systems</strong></span>
         </a>
         <button class="myn-icon-button d-lg-none" type="button" data-sidebar-close aria-controls="mynSidebar" aria-label="Cerrar menú"><i class="bi bi-x-lg" aria-hidden="true"></i></button>

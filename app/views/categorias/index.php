@@ -205,7 +205,7 @@
     transition:background .18s, transform .15s, box-shadow .15s; text-decoration:none; white-space:nowrap;
     cursor:pointer;
 }
-.btn-carta-primary:hover { background:var(--myn-primary-dark); color:#fff; transform:translateY(-1px); box-shadow:0 4px 14px rgba(244,140,6,.35); }
+.btn-carta-primary:hover { background:var(--myn-primary-dark); color:#fff; transform:translateY(-1px); box-shadow:0 4px 14px rgba(var(--myn-primary-rgb),.35); }
 
 .carta-btn-cancel {
     background:var(--myn-field); color:var(--myn-ink); border:1.5px solid var(--myn-border);
@@ -249,7 +249,7 @@
     background:var(--myn-field); border:1px solid var(--myn-border); border-radius:8px;
     font-size:.88rem; color:var(--myn-ink); outline:none; transition:border-color .15s, box-shadow .15s;
 }
-.carta-search-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(244,140,6,.15); }
+.carta-search-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(var(--myn-primary-rgb),.15); }
 .carta-select {
     height:38px; padding:0 28px 0 12px; background:var(--myn-field);
     border:1px solid var(--myn-border); border-radius:8px; font-size:.88rem;
@@ -287,7 +287,7 @@
 .carta-badge { display:inline-flex; align-items:center; padding:.26rem .7rem; border-radius:999px; font-size:.78rem; font-weight:700; }
 .carta-badge--success { background:var(--myn-success-soft); color:var(--myn-success); }
 .carta-badge--info    { background:var(--myn-info-soft);    color:var(--myn-info); }
-.carta-badge--warning { background:var(--myn-warning-soft); color:#b85f00; }
+.carta-badge--warning { background:var(--myn-warning-soft); color:var(--myn-warning); }
 .carta-badge--dark    { background:var(--myn-field);        color:var(--myn-ink); border:1px solid var(--myn-border); }
 
 .prod-count-pill {
@@ -348,7 +348,7 @@
     border:1.5px solid var(--myn-border); border-radius:10px;
     outline:none; transition:border-color .15s, box-shadow .15s;
 }
-.myn-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(244,140,6,.15); }
+.myn-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(var(--myn-primary-rgb),.15); }
 .myn-input-group { position:relative; }
 .myn-input-prefix {
     position:absolute; left:12px; top:50%; transform:translateY(-50%);

@@ -227,10 +227,15 @@ class CajaController extends Controller {
         $movimientos = $cajaModel->getMovimientos($id);
         $resumenPagos = $cajaModel->getResumenPagos($id);
 
+        // Solo lectura: nombre del cajero para el documento de cierre impreso.
+        require_once APP_PATH . '/models/Usuario.php';
+        $cajero = (new Usuario())->getById($sesion->usuario_id);
+
         $this->view('caja/reporte_cierre', [
             'sesion' => $sesion,
             'movimientos' => $movimientos,
-            'pagos' => $resumenPagos
+            'pagos' => $resumenPagos,
+            'cajeroNombre' => $cajero ? (string)($cajero->nombre_completo ?: $cajero->usuario) : ''
         ]);
     }
 

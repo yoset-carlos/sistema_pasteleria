@@ -156,7 +156,7 @@
     background: var(--myn-primary-dark);
     color: #fff;
     transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(244,140,6,.35);
+    box-shadow: 0 4px 14px rgba(var(--myn-primary-rgb),.35);
 }
 .carta-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .carta-tab {
@@ -196,7 +196,7 @@
 }
 .carta-search-input:focus {
     border-color: var(--myn-primary);
-    box-shadow: 0 0 0 3px rgba(244,140,6,.12);
+    box-shadow: 0 0 0 3px rgba(var(--myn-primary-rgb),.12);
 }
 .carta-select {
     padding: .5rem .9rem;

@@ -644,7 +644,7 @@ function mostrarPaso(pasoNum) {
             opciones.forEach(op => {
                 const btn = document.createElement('button');
                 btn.className = 'btn btn-white border shadow-sm w-100 py-3 mb-2 rounded-pill text-start ps-4 fw-bold text-uppercase';
-                btn.style.color = '#0d6efd';
+                btn.style.color = 'var(--myn-primary)';
 
                 const icon = document.createElement('i');
                 icon.className = 'bi bi-cup-hot me-2 fs-5';
@@ -666,7 +666,7 @@ function mostrarPaso(pasoNum) {
             entradas.forEach(op => {
                 const btn = document.createElement('button');
                 btn.className = 'btn btn-white border shadow-sm w-100 py-3 mb-2 rounded-pill text-start ps-4 fw-bold text-uppercase';
-                btn.style.color = '#0d6efd';
+                btn.style.color = 'var(--myn-primary)';
                 const icon = document.createElement('i');
                 icon.className = 'bi bi-basket-fill me-2 fs-5';
                 icon.setAttribute('aria-hidden', 'true');
@@ -772,7 +772,7 @@ function llenarGrid(tipo, gridId) {
     opciones.forEach(op => {
         const btn = document.createElement('button');
         btn.className = 'btn btn-white border shadow-sm w-100 py-3 mb-2 rounded-pill text-start ps-4 fw-bold text-uppercase';
-        btn.style.color = '#0d6efd';
+        btn.style.color = 'var(--myn-primary)';
 
         const iconByType = {
             SOPA: 'bi-cup-hot',

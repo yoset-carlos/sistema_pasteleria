@@ -199,7 +199,7 @@
     outline:none; transition:border-color .18s, box-shadow .18s;
     font-family: inherit;
 }
-.myn-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(244,140,6,.12); }
+.myn-input:focus { border-color:var(--myn-primary); box-shadow:0 0 0 3px rgba(var(--myn-primary-rgb),.12); }
 textarea.myn-input { resize: vertical; }
 
 .myn-input-group { position: relative; display: flex; align-items: center; }

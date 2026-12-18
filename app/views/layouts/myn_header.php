@@ -37,7 +37,7 @@ $isActive = static fn(string $name, ?string $sub = null): string =>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f48c06">
+    <meta name="theme-color" content="#174675">
     <title><?= htmlspecialchars($pageTitle) ?> · MYN SYSTEMS</title>
     <script src="<?= BASE_URL ?>/assets/js/theme.js?v=<?= filemtime(PUBLIC_PATH . '/assets/js/theme.js') ?>"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,6 +48,7 @@ $isActive = static fn(string $name, ?string $sub = null): string =>
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/myn.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/myn.css') ?>">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/theme.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/theme.css') ?>">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/ui.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/ui.css') ?>">
     <?php if ($role === 'ADMIN'): ?><link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/fiscal-toasts.css?v=<?= filemtime(PUBLIC_PATH . '/assets/css/fiscal-toasts.css') ?>"><?php endif; ?>
 </head>
 <body>

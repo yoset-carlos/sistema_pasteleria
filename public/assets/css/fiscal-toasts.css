@@ -1,5 +1,5 @@
 .fiscal-toast-region{position:fixed;top:68px;right:16px;z-index:1100;display:grid;gap:10px;width:min(380px,calc(100vw - 32px));pointer-events:none}
-.fiscal-toast{display:flex;align-items:flex-start;border:1px solid var(--myn-border);border-left:4px solid var(--myn-primary);border-radius:var(--myn-radius);background:var(--myn-surface);box-shadow:0 12px 32px rgba(16,42,50,.18);pointer-events:auto}
+.fiscal-toast{display:flex;align-items:flex-start;border:1px solid var(--myn-border);border-left:4px solid var(--myn-primary);border-radius:var(--myn-radius);background:var(--myn-surface);box-shadow:0 12px 32px rgba(11,18,32,.18);pointer-events:auto}
 .fiscal-toast--success{border-left-color:var(--myn-success)}
 .fiscal-toast--danger{border-left-color:var(--myn-danger)}
 .fiscal-toast--warning{border-left-color:var(--myn-warning)}

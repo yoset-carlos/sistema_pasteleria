@@ -827,8 +827,8 @@ window.addEventListener('load', function() {
     const topData = <?= json_encode($top_prod) ?>;
     const reportCharts = [];
     const chartPalette = () => document.documentElement.dataset.theme === 'dark'
-        ? { text: '#b8c5d1', grid: '#26313d' }
-        : { text: '#52636d', grid: '#e3e9ed' };
+        ? { text: '#a7b6c9', grid: '#26364f', primary: '#5586b8' }
+        : { text: '#52647c', grid: '#d5dfed', primary: '#174675' };
     Chart.defaults.color = chartPalette().text;
     Chart.defaults.borderColor = chartPalette().grid;
 
@@ -843,8 +843,8 @@ window.addEventListener('load', function() {
                 datasets: [{
                     label: 'Total Vendido (S/)',
                     data: ventasData.map(item => item.total),
-                    backgroundColor: 'rgba(244, 140, 6, 0.75)',
-                    borderColor: '#f48c06',
+                    backgroundColor: chartPalette().primary + 'bf',
+                    borderColor: chartPalette().primary,
                     borderWidth: 1
                 }]
             },
@@ -876,7 +876,7 @@ window.addEventListener('load', function() {
                 datasets: [{
                     data: topData.map(item => item.cantidad),
                     backgroundColor: [
-                        '#f48c06', '#3987e5', '#19a976', '#9085e9', '#d55181',
+                        chartPalette().primary, '#3987e5', '#19a976', '#9085e9', '#d55181',
                         '#ffc359', '#58b1c9', '#b574f4', '#ef8976', '#88b1cc'
                     ]
                 }]
